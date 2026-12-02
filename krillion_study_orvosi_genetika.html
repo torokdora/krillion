@@ -1,0 +1,3011 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KRILLION STUDY — Orvosi Genetika</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-deep: #04101d;
+      --panel-bg: rgba(9, 23, 39, 0.9);
+      --panel-border: #2a5578;
+      --cyan: #5ce1e6;
+      --cyan-glow: rgba(92, 225, 230, 0.35);
+      --pink: #ff4d79;
+      --pink-dark: #9e2a4b;
+      --amber: #f5b942;
+      --green: #3ddc97;
+      --red: #ff595e;
+      --text-main: #e8f4fc;
+      --text-muted: #8fb2cc;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow-x: hidden;
+      background-color: var(--bg-deep);
+      color: var(--text-main);
+      font-family: 'JetBrains Mono', monospace;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Pixel font helper */
+    .font-pixel {
+      font-family: 'Press Start 2P', monospace;
+      letter-spacing: 0.04em;
+    }
+
+    /* Fullscreen animated ocean canvas */
+    #ocean-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      display: block;
+      image-rendering: pixelated;
+    }
+
+    /* Subtle CRT scanline overlay */
+    .scanlines {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0.02) 0px,
+        rgba(255, 255, 255, 0.02) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+    }
+
+    /* Main app layer */
+    #app {
+      position: relative;
+      z-index: 2;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px;
+    }
+
+    /* Retro pixel card */
+    .pixel-box {
+      background: var(--panel-bg);
+      border: 2px solid var(--panel-border);
+      box-shadow:
+        0 0 0 2px #04101d,
+        0 8px 28px rgba(0, 0, 0, 0.55),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      border-radius: 6px;
+      backdrop-filter: blur(4px);
+    }
+
+    .pixel-box-cyan {
+      border-color: var(--cyan);
+      box-shadow:
+        0 0 0 2px #04101d,
+        0 0 18px var(--cyan-glow),
+        inset 0 1px 0 rgba(92, 225, 230, 0.2);
+    }
+
+    /* Retro buttons */
+    .btn {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 11px;
+      line-height: 1.4;
+      padding: 12px 18px;
+      border-radius: 6px;
+      border: 2px solid var(--panel-border);
+      background: rgba(13, 33, 54, 0.92);
+      color: var(--text-main);
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-align: center;
+      user-select: none;
+    }
+
+    .btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      border-color: var(--cyan);
+      box-shadow: 0 4px 16px var(--cyan-glow);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #0d2b45 0%, #07192b 100%);
+      border: 2px solid var(--cyan);
+      color: #ffffff;
+      box-shadow: 0 0 20px var(--cyan-glow);
+      font-size: 13px;
+      padding: 16px 26px;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(180deg, #133c5e 0%, #0a2238 100%);
+      box-shadow: 0 0 28px rgba(92, 225, 230, 0.55);
+    }
+
+    .btn-pink {
+      background: linear-gradient(180deg, #b83258 0%, #7c1f3a 100%);
+      border-color: var(--pink);
+      color: #fff;
+    }
+
+    .btn-pink:hover:not(:disabled) {
+      background: linear-gradient(180deg, #d63d68 0%, #962646 100%);
+      border-color: #ff85a3;
+      box-shadow: 0 0 18px rgba(255, 77, 121, 0.45);
+    }
+
+    .btn-ghost {
+      background: rgba(8, 22, 36, 0.72);
+      border-color: rgba(143, 178, 204, 0.35);
+      color: var(--text-muted);
+      font-size: 10px;
+      padding: 9px 14px;
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      color: var(--text-main);
+      border-color: var(--cyan);
+    }
+
+    /* Title styling inspired by Krillion */
+    .krillion-title {
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(24px, 5.2vw, 48px);
+      color: var(--pink);
+      text-shadow:
+        3px 3px 0px #5ce1e6,
+        -2px -2px 0px rgba(255, 255, 255, 0.65),
+        0 6px 20px rgba(0, 0, 0, 0.35);
+      letter-spacing: 0.08em;
+      text-align: center;
+      line-height: 1.25;
+    }
+
+    .krillion-subtitle {
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(9px, 1.8vw, 13px);
+      color: #1c5f82;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
+      text-align: center;
+      margin-top: 10px;
+    }
+
+    .krillion-tagline {
+      font-size: 12px;
+      color: #18425e;
+      font-weight: 700;
+      text-align: center;
+      margin-top: 6px;
+      letter-spacing: 0.06em;
+    }
+
+    /* HUD Bar */
+    .hud-bar {
+      width: 100%;
+      max-width: 920px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .hud-card {
+      padding: 10px 14px;
+      min-width: 115px;
+    }
+
+    .hud-label {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 8px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .hud-value {
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(14px, 2.5vw, 19px);
+    }
+
+    /* Progress squares */
+    .progress-squares {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      margin-bottom: 6px;
+    }
+
+    .prog-sq {
+      width: 14px;
+      height: 14px;
+      border: 2px solid #2b4e6b;
+      background: rgba(6, 18, 30, 0.85);
+      border-radius: 2px;
+      transition: all 0.2s ease;
+    }
+
+    .prog-sq.done { background: var(--amber); border-color: #ffe08a; }
+    .prog-sq.miss { background: var(--red); border-color: #ff9c9f; }
+    .prog-sq.current { background: var(--pink); border-color: #ff9bb3; transform: scale(1.15); box-shadow: 0 0 8px var(--pink); }
+
+    /* Screens */
+    .screen {
+      width: 100%;
+      max-width: 820px;
+      margin: auto;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Start Screen layout */
+    .start-hero {
+      padding-top: 12px;
+      padding-bottom: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+    }
+
+    .start-panel {
+      width: 100%;
+      max-width: 720px;
+      padding: 20px;
+      margin-top: 72px; /* leaves visual room for the pixel boat on the horizon */
+    }
+
+    /* Mode & Timer pills */
+    .pill-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .pill-btn {
+      flex: 1;
+      min-width: 110px;
+      padding: 10px 12px;
+      border-radius: 6px;
+      border: 2px solid #244766;
+      background: rgba(7, 20, 34, 0.85);
+      color: var(--text-muted);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-align: center;
+    }
+
+    .pill-btn.active {
+      border-color: var(--cyan);
+      color: #fff;
+      background: rgba(18, 63, 94, 0.85);
+      box-shadow: 0 0 12px var(--cyan-glow);
+    }
+
+    /* Deck list */
+    .deck-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 10px;
+      max-height: 210px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .deck-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 6px;
+      border: 2px solid #20425f;
+      background: rgba(6, 19, 32, 0.8);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .deck-item:hover {
+      border-color: #3d75a1;
+    }
+
+    .deck-item.selected {
+      border-color: var(--cyan);
+      background: rgba(15, 48, 74, 0.78);
+    }
+
+    .deck-item input[type="checkbox"] {
+      accent-color: var(--cyan);
+      width: 16px;
+      height: 16px;
+      margin-top: 2px;
+      cursor: pointer;
+    }
+
+    /* Question Card */
+    .question-card {
+      width: 100%;
+      max-width: 680px;
+      padding: 24px;
+      text-align: center;
+    }
+
+    .q-type-badge {
+      display: inline-block;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 9px;
+      padding: 5px 10px;
+      border-radius: 4px;
+      background: rgba(255, 77, 121, 0.16);
+      border: 1px solid var(--pink);
+      color: #ff9bb3;
+      margin-bottom: 14px;
+    }
+
+    .q-prompt {
+      font-size: clamp(16px, 2.5vw, 22px);
+      font-weight: 700;
+      line-height: 1.5;
+      color: #ffffff;
+      margin-bottom: 10px;
+    }
+
+    .q-subhint {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Input Area */
+    .answer-bar {
+      width: 100%;
+      max-width: 680px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .timer-circle {
+      width: 54px;
+      height: 54px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      border: 3px solid var(--cyan);
+      background: rgba(5, 16, 28, 0.92);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 13px;
+      color: var(--cyan);
+      box-shadow: 0 0 14px var(--cyan-glow);
+      transition: border-color 0.2s, color 0.2s;
+    }
+
+    .timer-circle.urgent {
+      border-color: var(--red);
+      color: var(--red);
+      box-shadow: 0 0 16px rgba(255, 89, 94, 0.5);
+      animation: pulseUrgent 0.6s infinite alternate;
+    }
+
+    @keyframes pulseUrgent {
+      from { transform: scale(1); }
+      to { transform: scale(1.08); }
+    }
+
+    .retro-input {
+      flex: 1;
+      height: 54px;
+      padding: 0 16px;
+      border-radius: 6px;
+      border: 2px solid var(--cyan);
+      background: rgba(6, 20, 34, 0.92);
+      color: #fff;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 16px;
+      outline: none;
+      box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.5);
+    }
+
+    .retro-input:focus {
+      box-shadow: 0 0 16px var(--cyan-glow), inset 0 2px 8px rgba(0, 0, 0, 0.5);
+    }
+
+    .retro-input::placeholder {
+      color: #547a96;
+    }
+
+    /* MCQ & True/False Options */
+    .options-grid {
+      width: 100%;
+      max-width: 680px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .options-grid.two-col {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .opt-btn {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 6px;
+      border: 2px solid #2b5478;
+      background: rgba(8, 24, 41, 0.9);
+      color: var(--text-main);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .opt-btn:hover {
+      border-color: var(--cyan);
+      background: rgba(16, 46, 74, 0.92);
+    }
+
+    .opt-btn.selected {
+      border-color: var(--pink);
+      background: rgba(124, 31, 58, 0.45);
+      box-shadow: 0 0 12px rgba(255, 77, 121, 0.3);
+    }
+
+    .opt-key {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 10px;
+      color: var(--cyan);
+      background: rgba(92, 225, 230, 0.12);
+      border: 1px solid rgba(92, 225, 230, 0.4);
+      padding: 5px 7px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+
+    /* Feedback Screen */
+    .feedback-card {
+      width: 100%;
+      max-width: 680px;
+      padding: 26px 22px;
+      text-align: center;
+    }
+
+    .tier-badge {
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(18px, 4vw, 30px);
+      margin-bottom: 10px;
+      text-shadow: 0 4px 18px rgba(0, 0, 0, 0.6);
+    }
+
+    .tier-1 { color: #8fb2cc; }
+    .tier-2 { color: #5ce1e6; }
+    .tier-3 { color: #f5b942; }
+    .tier-4 { color: #ff4d79; text-shadow: 0 0 18px rgba(255, 77, 121, 0.65); }
+    .tier-0 { color: #ff595e; }
+
+    .explanation-box {
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: 6px;
+      background: rgba(4, 14, 25, 0.78);
+      border: 1px solid #214563;
+      text-align: left;
+      font-size: 13px;
+      line-height: 1.55;
+      color: #d0e7f7;
+    }
+
+    .deeper-answers {
+      margin-top: 12px;
+      text-align: left;
+      border: 1px solid rgba(92, 225, 230, 0.25);
+      border-radius: 6px;
+      background: rgba(7, 22, 37, 0.72);
+      overflow: hidden;
+    }
+
+    .deeper-answers summary {
+      padding: 10px 14px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--cyan);
+      user-select: none;
+    }
+
+    .deeper-list {
+      padding: 0 14px 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12px;
+    }
+
+    .deeper-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: baseline;
+      padding-top: 6px;
+      border-top: 1px dashed rgba(143, 178, 204, 0.2);
+    }
+
+    .deeper-tag {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 8px;
+      padding: 3px 6px;
+      border-radius: 3px;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(2, 9, 17, 0.82);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-window {
+      width: 100%;
+      max-width: 780px;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 16px 20px;
+      border-bottom: 2px solid var(--panel-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .modal-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 12px 20px 0 20px;
+      border-bottom: 1px solid #1c3b57;
+    }
+
+    .tab-btn {
+      padding: 9px 12px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      background: transparent;
+      border: none;
+      border-bottom: 3px solid transparent;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      color: var(--cyan);
+      border-bottom-color: var(--cyan);
+    }
+
+    .modal-body {
+      padding: 18px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Form elements inside modal */
+    .form-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--cyan);
+      margin-bottom: 6px;
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 6px;
+      border: 1px solid #2b5478;
+      background: rgba(4, 14, 25, 0.9);
+      color: #fff;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .form-control:focus {
+      border-color: var(--cyan);
+    }
+
+    textarea.form-control {
+      min-height: 110px;
+      resize: vertical;
+    }
+
+    /* Toast notification */
+    #toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      z-index: 100;
+      padding: 12px 18px;
+      border-radius: 6px;
+      border: 2px solid var(--cyan);
+      background: rgba(6, 21, 36, 0.96);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.6);
+      transition: transform 0.25s ease, opacity 0.25s ease;
+      opacity: 0;
+      pointer-events: none;
+      text-align: center;
+      max-width: 90vw;
+    }
+
+    #toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    #toast.error {
+      border-color: var(--red);
+      color: #ffd6d7;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: rgba(4, 14, 25, 0.6); }
+    ::-webkit-scrollbar-thumb { background: #264d6e; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3b719e; }
+
+    /* Responsive tweaks */
+    @media (max-width: 640px) {
+      .hud-bar {
+        grid-template-columns: 1fr 1fr;
+        grid-template-areas:
+          "depth score"
+          "prog prog";
+      }
+      .hud-depth { grid-area: depth; }
+      .hud-score { grid-area: score; }
+      .hud-prog { grid-area: prog; }
+
+      .answer-bar {
+        flex-wrap: wrap;
+      }
+      .answer-bar .btn-pink {
+        width: 100%;
+      }
+      .options-grid.two-col {
+        grid-template-columns: 1fr;
+      }
+      .start-panel {
+        margin-top: 46px;
+        padding: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Animated Pixel-Art Ocean Canvas -->
+  <canvas id="ocean-canvas"></canvas>
+  <div class="scanlines"></div>
+
+  <!-- Main App Container -->
+  <div id="app">
+    <!-- TOP HUD (visible during gameplay & feedback) -->
+    <header id="hud" class="hud-bar" style="visibility: hidden;">
+      <div class="pixel-box hud-card hud-depth">
+        <span class="hud-label">MÉLYSÉG</span>
+        <div class="hud-value" style="color: var(--cyan);" id="hud-depth">0m</div>
+        <div id="hud-zone" style="font-size: 10px; color: var(--text-muted); margin-top: 4px;">Napfény zóna</div>
+      </div>
+
+      <div class="hud-prog" style="text-align: center;">
+        <div id="hud-squares" class="progress-squares"></div>
+        <div id="hud-progress-text" class="font-pixel" style="font-size: 9px; color: var(--text-muted);">KÉRDÉS 1 / 7</div>
+      </div>
+
+      <div class="pixel-box hud-card hud-score" style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+        <div>
+          <span class="hud-label">PONT</span>
+          <div class="hud-value" style="color: var(--pink);" id="hud-score">0</div>
+        </div>
+        <div style="display: flex; gap: 6px;">
+          <button id="btn-mute" class="btn btn-ghost" title="Hang ki/be" style="padding: 8px 10px;">🔊</button>
+          <button id="btn-quit" class="btn btn-ghost" title="Vissza a főmenübe" style="padding: 8px 10px;">✕</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- SCREEN 1: START MENU -->
+    <main id="screen-start" class="screen active">
+      <div class="start-hero">
+        <h1 class="krillion-title">KRILLION STUDY</h1>
+        <div class="krillion-subtitle">ORVOSI GENETIKA • THE ENDLESS DIVE</div>
+        <div class="krillion-tagline">dive after dive • rarer answers sink deeper</div>
+
+        <div class="pixel-box start-panel">
+          <!-- Mode & Timer -->
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 16px;">
+            <div>
+              <div class="font-pixel" style="font-size: 9px; color: var(--cyan); margin-bottom: 8px;">MERÜLÉS HOSSZA</div>
+              <div class="pill-group" id="mode-selector">
+                <button class="pill-btn active" data-mode="classic">7 Kérdés</button>
+                <button class="pill-btn" data-mode="all">Összes kérdés</button>
+              </div>
+            </div>
+            <div>
+              <div class="font-pixel" style="font-size: 9px; color: var(--cyan); margin-bottom: 8px;">25s IDŐZÍTŐ</div>
+              <div class="pill-group" id="timer-selector">
+                <button class="pill-btn active" data-time="25">25s BE</button>
+                <button class="pill-btn" data-time="0">∞ KI (Nyugodt)</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Deck Selector -->
+          <div style="margin-bottom: 18px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
+              <span class="font-pixel" style="font-size: 9px; color: var(--cyan);">VÁLASSZ TÉTELT / CSOMAGOT</span>
+              <span id="selected-count-label" style="font-size: 11px; color: var(--text-muted);">0 kérdés</span>
+            </div>
+            <div id="deck-list" class="deck-grid"></div>
+          </div>
+
+          <!-- Primary CTA -->
+          <div style="display: flex; flex-direction: column; gap: 10px; align-items: center;">
+            <button id="btn-start-dive" class="btn btn-primary" style="width: 100%;">
+              BEGIN DESCENT ▼
+            </button>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px; width: 100%; justify-content: center;">
+              <button id="btn-open-manager" class="btn btn-ghost" style="flex: 1; min-width: 190px;">
+                + TANANYAG BŐVÍTÉSE / KEZELÉS
+              </button>
+              <button id="btn-open-log" class="btn btn-ghost" style="flex: 1; min-width: 160px;">
+                📜 MERÜLÉSI NAPLÓ
+              </button>
+              <button id="btn-mute-start" class="btn btn-ghost" title="Hang ki/be">🔊 HANG: BE</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- SCREEN 2: QUESTION -->
+    <section id="screen-question" class="screen">
+      <div class="pixel-box question-card">
+        <div id="q-badge" class="q-type-badge">KRILLION • RITKASÁG-ALAPÚ</div>
+        <div id="q-prompt" class="q-prompt">Kérdés szövege...</div>
+        <div id="q-subhint" class="q-subhint">▼ a ritkább, pontosabb válaszok mélyebbre merülnek ▼</div>
+      </div>
+
+      <!-- Typing input (for krillion & definition) -->
+      <div id="input-area-text" class="answer-bar" style="display: none;">
+        <div id="timer-text" class="timer-circle">25</div>
+        <input id="answer-input" type="text" class="retro-input" placeholder="Írd be a válaszod..." autocomplete="off" />
+        <button id="btn-submit-text" class="btn btn-pink" style="height: 54px;">MERÜLÉS</button>
+      </div>
+
+      <!-- Choice area (for mcq & true_false) -->
+      <div id="input-area-choices" style="width: 100%; max-width: 680px; display: none; flex-direction: column; gap: 12px; align-items: center;">
+        <div style="display: flex; align-items: center; justify-content: center; gap: 12px;">
+          <div id="timer-choice" class="timer-circle">25</div>
+          <span id="choice-instruction" style="font-size: 12px; color: var(--text-muted);">Válaszd ki a helyes opciót!</span>
+        </div>
+        <div id="options-container" class="options-grid"></div>
+        <button id="btn-submit-multi" class="btn btn-pink" style="display: none; width: 100%; max-width: 280px;">BEKÜLDÉS</button>
+      </div>
+    </section>
+
+    <!-- SCREEN 3: FEEDBACK -->
+    <section id="screen-feedback" class="screen">
+      <div class="pixel-box feedback-card">
+        <div id="fb-tier" class="tier-badge tier-2">ZÁTONY</div>
+        <div id="fb-user-answer" style="font-size: 16px; color: #fff; margin-bottom: 8px;">"Válaszod"</div>
+        <div id="fb-points" class="font-pixel" style="font-size: 12px; color: var(--cyan); margin-bottom: 6px;">+25 PTS • merülés 250m</div>
+        <div id="fb-tagline" style="font-size: 12px; color: var(--text-muted);">Biztos alaptudás.</div>
+
+        <div id="fb-explanation" class="explanation-box"></div>
+
+        <details id="fb-deeper-wrap" class="deeper-answers" open>
+          <summary>🌊 Mélyebb válaszok a tananyagból</summary>
+          <div id="fb-deeper-list" class="deeper-list"></div>
+        </details>
+
+        <div style="margin-top: 18px;">
+          <button id="btn-next" class="btn btn-primary">TOVÁBB MERÜLÉS ▼</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 4: SUMMARY -->
+    <section id="screen-summary" class="screen">
+      <div class="pixel-box pixel-box-cyan feedback-card">
+        <div class="font-pixel" style="font-size: 10px; color: var(--cyan); margin-bottom: 10px;">MERÜLÉS BEFEJEZVE</div>
+        <div id="sum-title" class="tier-badge tier-5">ABISSZÁLIS KUTATÓ</div>
+
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 18px 0;">
+          <div class="pixel-box" style="padding: 12px;">
+            <span class="hud-label">VÉGSŐ MÉLYSÉG</span>
+            <div id="sum-depth" class="font-pixel" style="font-size: 15px; color: var(--cyan);">0m</div>
+          </div>
+          <div class="pixel-box" style="padding: 12px;">
+            <span class="hud-label">ÖSSZPONT</span>
+            <div id="sum-score" class="font-pixel" style="font-size: 15px; color: var(--pink);">0</div>
+          </div>
+          <div class="pixel-box" style="padding: 12px;">
+            <span class="hud-label">PONTOSSÁG</span>
+            <div id="sum-acc" class="font-pixel" style="font-size: 15px; color: var(--green);">0%</div>
+          </div>
+        </div>
+
+        <div id="sum-zone-info" style="font-size: 12px; color: var(--text-muted); margin-bottom: 14px;"></div>
+
+        <div id="sum-review-box" style="text-align: left; margin-bottom: 16px; max-height: 220px; overflow-y: auto;" class="explanation-box">
+          <div class="font-pixel" style="font-size: 9px; color: var(--cyan); margin-bottom: 8px;">MERÜLÉSI ÖSSZEGZÉS (KÉRDÉSEK):</div>
+          <div id="sum-review-list" style="display: flex; flex-direction: column; gap: 8px; font-size: 12px;"></div>
+        </div>
+
+        <div style="display: flex; flex-wrap: wrap; gap: 10px; justify-content: center;">
+          <button id="btn-replay-missed" class="btn btn-pink" style="display: none;">↻ HIBÁSAK ÚJRAJÁTSZÁSA</button>
+          <button id="btn-play-again" class="btn btn-primary">ÚJ MERÜLÉS ▼</button>
+          <button id="btn-back-menu" class="btn btn-ghost">VISSZA A FELSZÍNRE</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer spacer -->
+    <footer style="font-size: 10px; color: rgba(143, 178, 204, 0.55); text-align: center; padding-top: 8px;">
+      KRILLION STUDY • Helyi mentés (LocalStorage) aktív • Reklámmentes tanulómód
+    </footer>
+  </div>
+
+  <!-- MODAL: TANANYAG KEZELŐ (DECK MANAGER) -->
+  <div id="modal-manager" class="modal-backdrop">
+    <div class="pixel-box modal-window">
+      <div class="modal-header">
+        <span class="font-pixel" style="font-size: 12px; color: var(--cyan);">TANANYAG KEZELŐ</span>
+        <button class="btn btn-ghost" onclick="closeModal('modal-manager')">✕ BEZÁRÁS</button>
+      </div>
+      <div class="modal-tabs">
+        <button class="tab-btn active" data-tab="tab-decks">Csomagok</button>
+        <button class="tab-btn" data-tab="tab-import">JSON Import</button>
+        <button class="tab-btn" data-tab="tab-builder">Kérdés hozzáadása</button>
+        <button class="tab-btn" data-tab="tab-schema">JSON Sablon</button>
+      </div>
+      <div class="modal-body">
+        <!-- Tab 1: Decks -->
+        <div id="tab-decks" class="tab-pane">
+          <div id="manager-deck-list" style="display: flex; flex-direction: column; gap: 10px;"></div>
+          <div style="margin-top: 16px; padding-top: 12px; border-top: 1px solid #1d3c57; display: flex; justify-content: flex-end;">
+            <button id="btn-reset-defaults" class="btn btn-ghost" style="color: var(--red); border-color: rgba(255,89,94,0.4);">
+              Alapértelmezett paklik visszaállítása
+            </button>
+          </div>
+        </div>
+
+        <!-- Tab 2: JSON Import -->
+        <div id="tab-import" class="tab-pane" style="display: none;">
+          <p style="font-size: 12px; color: var(--text-muted); line-height: 1.5; margin-bottom: 10px;">
+            Illessz be egy JSON csomagot vagy tölts fel egy <code>.json</code> fájlt. Ha egy meglévő csomag nevét adod meg, a kérdések hozzáadódnak ahhoz a csomaghoz.
+          </p>
+          <div style="margin-bottom: 10px;">
+            <label class="form-label">JSON fájl feltöltése (.json):</label>
+            <input id="json-file-input" type="file" accept=".json,application/json" class="form-control" />
+          </div>
+          <div style="margin-bottom: 10px;">
+            <label class="form-label">Vagy illeszd be ide a JSON-t:</label>
+            <textarea id="json-paste-area" class="form-control" placeholder='{"name": "Új tananyag", "questions": [...]}'></textarea>
+          </div>
+          <div id="import-error" style="display: none; color: var(--red); font-size: 12px; margin-bottom: 10px;"></div>
+          <button id="btn-run-import" class="btn btn-primary" style="width: 100%;">IMPORTÁLÁS ÉS MENTÉS</button>
+        </div>
+
+        <!-- Tab 3: Manual Question Builder -->
+        <div id="tab-builder" class="tab-pane" style="display: none;">
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+            <div>
+              <label class="form-label">Cél csomag:</label>
+              <select id="b-deck" class="form-control"></select>
+            </div>
+            <div>
+              <label class="form-label">Kérdéstípus:</label>
+              <select id="b-type" class="form-control">
+                <option value="krillion">Krillion (Ritkaság-alapú)</option>
+                <option value="fill">Definíció / Rövid válasz (fill)</option>
+                <option value="mcq">Feleletválasztós (mcq)</option>
+                <option value="tf">Igaz / Hamis (tf)</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="b-new-deck-wrap" style="display: none; margin-bottom: 10px;">
+            <label class="form-label">Új csomag neve:</label>
+            <input id="b-new-deck-name" type="text" class="form-control" placeholder="Pl.: 9. Immunogenetika" />
+          </div>
+
+          <div style="margin-bottom: 10px;">
+            <label class="form-label">Kérdés szövege:</label>
+            <input id="b-prompt" type="text" class="form-control" placeholder="Pl.: Nevezz meg egy DNS-javító mechanizmust!" />
+          </div>
+
+          <!-- Dynamic fields per type -->
+          <div id="b-fields-krillion">
+            <p style="font-size: 11px; color: var(--text-muted); margin-bottom: 8px;">
+              Add meg a válaszokat szintenként, vesszővel elválasztva (legalább 1 szintet tölts ki):
+            </p>
+            <div style="display: grid; gap: 8px;">
+              <input id="b-k-1" class="form-control" placeholder="1. PLANKTON (+10 pt / +100m) — kézenfekvő válaszok" />
+              <input id="b-k-2" class="form-control" placeholder="2. ZÁTONY (+25 pt / +250m) — stabil alaptudás" />
+              <input id="b-k-3" class="form-control" placeholder="3. MÉLYTENGER (+50 pt / +450m) — komoly vizsgarészlet" />
+              <input id="b-k-4" class="form-control" placeholder="4. KRILLION (+100 pt / +800m) — ritka, professzori mélység" />
+            </div>
+          </div>
+
+          <div id="b-fields-fill" style="display: none;">
+            <div style="margin-bottom: 8px;">
+              <label class="form-label">Elfogadott válaszok (vesszővel elválasztva):</label>
+              <input id="b-d-answers" class="form-control" placeholder="pl.: carter-effektus, carter effektus, carter" />
+            </div>
+          </div>
+
+          <div id="b-fields-mcq" style="display: none;">
+            <div style="margin-bottom: 8px;">
+              <label class="form-label">Opciók (soronként egyet írj be, a helyes elé tegyél * csillagot):</label>
+              <textarea id="b-m-options" class="form-control" placeholder="*Helyes válasz&#10;Rossz válasz 1&#10;Rossz válasz 2&#10;Rossz válasz 3"></textarea>
+            </div>
+            <label style="font-size: 12px; display: flex; align-items: center; gap: 8px; cursor: pointer;">
+              <input id="b-m-multi" type="checkbox" style="accent-color: var(--cyan);" /> Több jó válasz is lehet (multi-select)
+            </label>
+          </div>
+
+          <div id="b-fields-tf" style="display: none;">
+            <label class="form-label">Helyes válasz:</label>
+            <select id="b-tf-answer" class="form-control">
+              <option value="true">IGAZ</option>
+              <option value="false">HAMIS</option>
+            </select>
+          </div>
+
+          <div style="margin-top: 10px; margin-bottom: 12px;">
+            <label class="form-label">Rövid magyarázat (válasz után jelenik meg):</label>
+            <input id="b-explanation" type="text" class="form-control" placeholder="Rövid tanulós magyarázat..." />
+          </div>
+
+          <button id="btn-save-question" class="btn btn-primary" style="width: 100%;">+ KÉRDÉS MENTÉSE A CSOMAGBA</button>
+        </div>
+
+        <!-- Tab 4: JSON Schema -->
+        <div id="tab-schema" class="tab-pane" style="display: none;">
+          <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 10px;">
+            Másold ki ezt a sablont, és kérd meg bármikor a Geminit, hogy a saját jegyzeteidből generáljon ilyen JSON csomagot:
+          </p>
+          <pre id="schema-code" class="form-control" style="overflow-x: auto; font-size: 11px; line-height: 1.45; white-space: pre;"></pre>
+          <button id="btn-copy-schema" class="btn btn-pink" style="margin-top: 10px; width: 100%;">📋 SABLON MÁSOLÁSA VÁGÓLAPRA</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: MERÜLÉSI NAPLÓ (DIVE LOG) -->
+  <div id="modal-log" class="modal-backdrop">
+    <div class="pixel-box modal-window" style="max-width: 620px;">
+      <div class="modal-header">
+        <span class="font-pixel" style="font-size: 12px; color: var(--cyan);">MERÜLÉSI NAPLÓ</span>
+        <button class="btn btn-ghost" onclick="closeModal('modal-log')">✕ BEZÁRÁS</button>
+      </div>
+      <div class="modal-body">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+          <div class="pixel-box" style="padding: 14px; text-align: center;">
+            <span class="hud-label">REKORD MÉLYSÉG</span>
+            <div id="log-best-depth" class="font-pixel" style="font-size: 18px; color: var(--cyan);">0m</div>
+          </div>
+          <div class="pixel-box" style="padding: 14px; text-align: center;">
+            <span class="hud-label">REKORD PONT</span>
+            <div id="log-best-score" class="font-pixel" style="font-size: 18px; color: var(--pink);">0</div>
+          </div>
+        </div>
+        <div class="font-pixel" style="font-size: 9px; color: var(--text-muted); margin-top: 6px;">LEGUTÓBBI MERÜLÉSEK</div>
+        <div id="log-history" style="display: flex; flex-direction: column; gap: 8px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast">Üzenet</div>
+
+  <script>
+    /* =========================================================================
+       1. CONSTANTS, TIERS & PRE-LOADED MEDICAL GENETICS DECKS
+    ========================================================================= */
+    const STORAGE_DECKS_KEY = 'krillion_study_medgen_decks_v2';
+    const STORAGE_LOG_KEY = 'krillion_study_medgen_log_v2';
+    const STORAGE_DECK_STATS_KEY = 'krillion_study_medgen_deckstats_v2';
+
+    const KRILLION_TIERS = {
+      1: { name: 'PLANKTON',   pts: 10,  depth: 100, tagline: 'A legkézenfekvőbb válasz.',   css: 'tier-1' },
+      2: { name: 'ZÁTONY',     pts: 25,  depth: 250, tagline: 'Szép, stabil tudás.',          css: 'tier-2' },
+      3: { name: 'MÉLYTENGER', pts: 50,  depth: 450, tagline: 'Komoly vizsgarészlet!',        css: 'tier-3' },
+      4: { name: 'KRILLION',   pts: 100, depth: 800, tagline: 'Ritka, professzori mélység!',  css: 'tier-4' }
+    };
+
+    const OCEAN_ZONES = [
+      { min: 0,    name: 'Napfény zóna (0–200m)',          top: [26, 95, 145], bot: [11, 46, 82] },
+      { min: 200,  name: 'Szürkületi zóna (200–1000m)',    top: [12, 48, 86],  bot: [6, 22, 46] },
+      { min: 1000, name: 'Éjféli zóna (1000–2000m)',       top: [6, 23, 48],   bot: [3, 11, 26] },
+      { min: 2000, name: 'Abisszális zóna (2000–3500m)',   top: [4, 12, 28],   bot: [2, 6, 16] },
+      { min: 3500, name: 'Hadális / Krillion-árok (3500m+)', top: [5, 7, 20],  bot: [1, 2, 8] }
+    ];
+
+    const DEFAULT_DECKS = [
+      {
+        id: 'deck-4-komplex',
+        name: '4. Komplex öröklődés jellemzői',
+        isDefault: true,
+        questions: [
+          {
+            type: 'krillion',
+            prompt: 'Nevezz meg egy komplex (multifaktoriális) népbetegséget!',
+            explanation: 'A komplex betegségek gyakori népbetegségek, amelyeket sok kishatású gén és környezeti tényezők együttese alakít ki.',
+            tiers: [
+              { tier: 1, answers: ['asztma', 'magas vérnyomás', 'hipertónia', 'cukorbetegség', '2-es típusú diabétesz', 't2dm', 'daganat', 'rák'] },
+              { tier: 2, answers: ['koszorúér-betegség', 'cad', 'alzheimer-kór', 'alzheimer', 'esszenciális hipertónia'] },
+              { tier: 3, answers: ['ajak- és szájpadhasadék', 'nyúlajak', 'farkastorok', 'cl/p', 'spina bifida', 'veleszületett csípőficam', 'csípőficam'] },
+              { tier: 4, answers: ['koszorúér-elzáródás', 'pitvarfibrilláció', 'ibd'] }
+            ]
+          },
+          {
+            type: 'krillion',
+            prompt: 'Nevezz meg egy tényezőt vagy szintet, amelynél a cisztás fibrózis (CF) modifikátor génjei a főgén hatását módosíthatják!',
+            explanation: 'A CF modifikátor génjei a transzkripció, alternatív splicing, transzláció, fehérje folding, transzport és lebomlás szintjén is modulálják a fenotípust.',
+            tiers: [
+              { tier: 1, answers: ['transzkripció', 'transzláció'] },
+              { tier: 2, answers: ['splicing', 'alternatív splicing', 'transzport'] },
+              { tier: 3, answers: ['folding', 'fehérje folding', 'lebomlás', 'fehérje lebomlás'] },
+              { tier: 4, answers: ['gyulladásos válasz', 'gyulladás'] }
+            ]
+          },
+          {
+            type: 'fill',
+            prompt: 'Melyik kromoszómarégióban (lókusz) található a CFTR gén, és mi a leggyakoribb mutációja? (Elég a lókuszt vagy a mutációt beírni)',
+            answers: ['7q31.2', 'deltaf508', 'df508', 'Δf508', 'f508del', '7q31.2 deltaf508', '7q31.2 Δf508'],
+            explanation: 'A CFTR kloridion-csatorna génje a 7q31.2 lókuszon található, leggyakoribb mutációja a ΔF508 aminosavkiesés.'
+          },
+          {
+            type: 'mcq',
+            multi: false,
+            prompt: 'A cisztás fibrózis melyik szervi manifesztációját határozzák meg gyakorlatilag 100%-ban a CFTR mutációk?',
+            options: [
+              'Férfi infertilitás (azoospermia / CBAVD)',
+              'Légúti manifesztáció (tüdőfunkció)',
+              'Hasnyálmirigy-elégtelenség',
+              'Májdiszfunkció'
+            ],
+            correctIndices: [0],
+            explanation: 'A férfi infertilitást (CBAVD/azoospermia) szinte 100%-ban a CFTR mutációk determinálják; a hasnyálmirigynél modifikátor gének, a tüdőnél pedig a környezet és a modifikátorok is döntőek.'
+          },
+          {
+            type: 'krillion',
+            prompt: 'Nevezz meg egy kontinuus (folytonos) multifaktoriális jelleget!',
+            explanation: 'A kontinuus jellegek (testmagasság, vérnyomás, testtömeg, szérum koleszterinszint) Gauss-féle haranggörbét mutatnak.',
+            tiers: [
+              { tier: 1, answers: ['testmagasság', 'magasság', 'testsúly', 'testtömeg'] },
+              { tier: 2, answers: ['vérnyomás', 'szisztolés vérnyomás', 'diasztolés vérnyomás'] },
+              { tier: 3, answers: ['koleszterinszint', 'szérum koleszterinszint', 'koleszterin'] },
+              { tier: 4, answers: ['hajlam', 'liability', 'kvantitatív jelleg'] }
+            ]
+          },
+          {
+            type: 'fill',
+            prompt: 'Hogyan nevezzük azt a jelenséget a küszöbmodellben, amikor a kevésbé érintett nemhez tartozó beteg (pl. nyúlajakos nő) rokonainál magasabb az ismétlődési kockázat?',
+            answers: ['carter-effektus', 'carter effektus', 'carter'],
+            explanation: 'Carter-effektus: pl. CL/P esetén a betegek ~60%-a férfi (alacsonyabb küszöb), így egy érintett nő nagyobb genetikai terhelést hordoz, ezért utódainál magasabb a kockázat.'
+          },
+          {
+            type: 'mcq',
+            multi: true,
+            prompt: 'Mely állítások igazak a komplex betegségek variánsaira a monogénes betegségekkel szemben? (Több válasz is helyes!)',
+            options: [
+              'Túlnyomórészt nem kódoló régiókban (promóter, enhancer, intron) lévő szabályozó SNP-k',
+              'Alacsony variánsszintű penetranciával bírnak',
+              'A GWAS az öröklődő hányad közel 100%-át megmagyarázza',
+              'Variánsgyakoriságuk jellemzően >5%'
+            ],
+            correctIndices: [0, 1, 3],
+            explanation: 'A komplex betegségeknél jellemző a "missing heritability" (hiányzó örökletesség): a GWAS gyakran csak az öröklődő hányad töredékét (~10%) magyarázza meg.'
+          },
+          {
+            type: 'tf',
+            prompt: 'A komplex betegségek hajlamosító alléljait a természetes szelekció hatékonyan kiszelektálja a populációból.',
+            answer: false,
+            explanation: 'Hamis! Mivel ezen kórképek többsége posztreprodukciós életkorban (gyermekvállalás után) manifesztálódik, mentesülnek a szelekciós nyomás alól.'
+          }
+        ]
+      },
+      {
+        id: 'deck-5-ikrek-diabetesz',
+        name: '5. Családi halmozódás, Ikrek & Diabétesz',
+        isDefault: true,
+        questions: [
+          {
+            type: 'krillion',
+            prompt: 'Nevezz meg egy 2-es típusú diabéteszhez (T2DM) társított hajlamosító gént!',
+            explanation: 'A legerősebb T2DM rizikógén a TCF7L2 (10q25, rs7903146 SNP, GLP-1 gátlás); további fő gének: KCNJ11, ABCC8 (K_ATP csatorna), PPARG, FTO.',
+            tiers: [
+              { tier: 1, answers: ['tcf7l2'] },
+              { tier: 2, answers: ['fto', 'pparg'] },
+              { tier: 3, answers: ['kcnj11', 'abcc8'] },
+              { tier: 4, answers: ['rs7903146'] }
+            ]
+          },
+          {
+            type: 'krillion',
+            prompt: 'Nevezz meg egy 1-es típusú diabéteszhez (T1DM) kapcsolódó gént, HLA haplotípust vagy autoantigént!',
+            explanation: 'T1DM-ben a HLA II. osztály (DR3-DQ2, DR4-DQ8) adja a hajlam felét; nem-HLA gének: INS 5\' VNTR, PTPN22, CTLA4, IL2RA, FOXP3; autoantigének: preproinzulin, GAD65, ZnT8; protektív: HLA-B*5701, HLA-A*1101.',
+            tiers: [
+              { tier: 1, answers: ['hla', 'ins', 'inzulin', 'dr3', 'dr4'] },
+              { tier: 2, answers: ['dr3-dq2', 'dr4-dq8', 'gad65', 'preproinzulin'] },
+              { tier: 3, answers: ['ptpn22', 'ctla4', 'il2ra', 'foxp3', 'znt8', "ins 5' vntr", 'vntr'] },
+              { tier: 4, answers: ['hla-b*5701', 'hla-a*1101', 'hla-drb1*0301', 'hla-drb1*0401', 'teplizumab'] }
+            ]
+          },
+          {
+            type: 'fill',
+            prompt: 'Melyik enzim hibája okozza a MODY2-t, amely enyhe, gyógyszeres kezelést nem igénylő éhomi hiperglikémiával jár?',
+            answers: ['glükokináz', 'gck', 'glukokinaz'],
+            explanation: 'A MODY2-t a GCK (glükokináz, 7q) gén mutációja okozza. A glükokináz a béta-sejtek "glükózszenzora"; nem igényel inzulint vagy gyógyszert!'
+          },
+          {
+            type: 'mcq',
+            multi: false,
+            prompt: 'Melyik gyógyszercsoportra reagálnak kiválóan a MODY3 (HNF1A) és MODY1 (HNF4A) betegek, miközben a Metformin hatástalan?',
+            options: ['Szulfonilureák', 'GLP-1 agonisták', 'SGLT2 gátlók', 'Teplizumab'],
+            correctIndices: [0],
+            explanation: 'A MODY3/MODY1 betegek kiválóan reagálnak az olcsó szulfonilurea tablettákra, amelyek bezárják a K_ATP csatornát és inzulinszekréciót váltanak ki.'
+          },
+          {
+            type: 'fill',
+            prompt: 'Mekkora körülbelül a relatív testvérkockázat (λs) 1-es típusú diabéteszben, ha 2-es típusú diabéteszben ~3,5, cisztás fibrózisban pedig ~500?',
+            answers: ['15', '15-35', '35', '15–35'],
+            explanation: 'T1DM-ben λs ≈ 15–35 (szemben a T2DM λs ≈ 3,5-ös és a MODY λs ≈ 50-es értékével).'
+          },
+          {
+            type: 'mcq',
+            multi: false,
+            prompt: 'Az alábbi tulajdonságok közül melyiknél a legkisebb a monozigóta (MZ) ikerkonkordancia (kb. 6%), jelezve a környezet (pl. folsavhiány) dominanciáját?',
+            options: ['Spina bifida (nyitott gerinc)', 'Magas vérnyomás (30%)', 'Nyúlajak és farkastorok (35%)', 'Mániás depresszió (70%)'],
+            correctIndices: [0],
+            explanation: 'Spina bifida esetén MZ: 6%, DZ: 3%, ami a környezeti tényezők (pl. anyai folsavhiány) domináns szerepét mutatja.'
+          },
+          {
+            type: 'tf',
+            prompt: 'Ha az örökbefogadott gyermeknél a betegség gyakorisága a vér szerinti rokonokéval korrelál, az a közös környezet döntő szerepét bizonyítja.',
+            answer: false,
+            explanation: 'Hamis! Mivel a gyermek nem nőtt fel a vér szerinti rokonaival, a velük való korreláció éppen a genetikai tényezők döntő szerepét bizonyítja.'
+          },
+          {
+            type: 'fill',
+            prompt: 'Mi a neve annak az anti-CD3 monoklonális antitestnek, amellyel autoantitest-pozitív, tünetmentes egyéneknél évekkel késleltethető a T1DM manifesztációja?',
+            answers: ['teplizumab'],
+            explanation: 'A Teplizumab (anti-CD3 mAb) évekkel képes eltolni a béta-sejt pusztulást és a T1DM klinikai megjelenését.'
+          },
+          {
+            type: 'mcq',
+            multi: false,
+            prompt: 'Mi a TCF7L2 rs7903146 rizikóallél (T) molekuláris hatása a szigetsejtekben?',
+            options: [
+              'Nyitottabb eukromatin, fokozott TCF7L2 átírás, a GLP-1 hatás gátlása és csökkent inzulinszekréció',
+              'A K_ATP csatorna állandó nyitva tartása',
+              "Az inzulin gén 5' VNTR régiójának metilációja",
+              'A glükokináz enzim teljes inaktiválása'
+            ],
+            correctIndices: [0],
+            explanation: 'A TCF7L2 rizikóallél nyitottabb eukromatin állapotot, magasabb TCF7L2 szintet eredményez, ami gátolja a GLP-1 inkretin hatását és az inzulinszekréciót.'
+          }
+        ]
+      },
+      {
+        id: 'deck-6-populaciogenetika',
+        name: '6. Populációgenetika és kockázatszámítás',
+        isDefault: true,
+        questions: [
+          {
+            type: 'krillion',
+            prompt: 'Nevezz meg egy okot, ami eltérést okozhat a Hardy-Weinberg-egyensúlytól (HWE)!',
+            explanation: 'HWE-eltérést okozhat: hibás genotipizálás, nem véletlenszerű mintavétel, beltenyészet/izoláció, alacsony esetszám, szelekciós nyomás vagy betegség-asszociáció.',
+            tiers: [
+              { tier: 1, answers: ['szelekció', 'természetes szelekció', 'beltenyészet', 'inbreeding'] },
+              { tier: 2, answers: ['hibás genotipizálás', 'genotipizálási hiba', 'izoláció', 'alacsony esetszám'] },
+              { tier: 3, answers: ['nem véletlenszerű mintavétel', 'rejtett rokonság', 'betegség-asszociáció'] },
+              { tier: 4, answers: ['khi-négyzet', 'homozigóta többlet', 'deltaf508'] }
+            ]
+          },
+          {
+            type: 'krillion',
+            prompt: 'Nevezz meg egy tipikus alapító populációt (founder population) vagy hozzá kötődő betegséget a tananyagból!',
+            explanation: 'Alapító populációk: askenázi zsidók (Tay-Sachs, BRCA1), bolgár romák (galaktokináz-hiány), finnek, izlandiak, quebec-i francia-kanadaiak, amishok. Palacknyak-hatás példa: Pingelap-szigeti achromatopszia.',
+            tiers: [
+              { tier: 1, answers: ['askenázi', 'askenázi zsidók', 'tay-sachs', 'finnek', 'izlandiak'] },
+              { tier: 2, answers: ['amish', 'amishok', 'brca1', 'quebec', 'francia-kanadai'] },
+              { tier: 3, answers: ['bolgár romák', 'galaktokináz-hiány', 'galaktokináz'] },
+              { tier: 4, answers: ['pingelap', 'achromatopszia', 'pingelap-sziget'] }
+            ]
+          },
+          {
+            type: 'fill',
+            prompt: 'Egy autoszómális recesszív betegségnél a kóros allél gyakorisága q = 0,01. Hány százalék (vagy minden hányadik ember) a tünetmentes heterozigóta hordozók aránya (2pq)?',
+            answers: ['2%', '2', '1,98%', '0,0198', 'minden 50.', '50', '1:50'],
+            explanation: 'p = 0,99; 2pq = 2 × 0,99 × 0,01 = 0,0198 ≈ 2% (minden 50. ember hordozó).'
+          },
+          {
+            type: 'fill',
+            prompt: 'Hogyan nevezzük a GWAS-ban használt bioinformatikai eljárást, amellyel a populációs LD- és haplotípus-térképek alapján a nem szekvenált SNP-ket matematikailag kiszámítják?',
+            answers: ['imputáció', 'imputacio', 'imputation'],
+            explanation: 'Az imputáció a szoros kapcsoltsági egyensúlybomlást (LD) és a HapMap térképeket használja ki a felbontás megtöbbszörözésére.'
+          },
+          {
+            type: 'mcq',
+            multi: false,
+            prompt: 'Melyik módszertani hibát szemlélteti az "evőpálcika-gén" elméleti példája?',
+            options: [
+              'Populációs rétegződés (population stratification)',
+              'Emlékezési torzítás (recall bias)',
+              'I. típusú hiba (Bonferroni hiánya)',
+              'Palacknyak-hatás (bottleneck)'
+            ],
+            correctIndices: [0],
+            explanation: 'Ha az eset- és kontrollcsoport etnikai összetétele eltér (pl. kínaiak vs. európaiak), az etnikai eredetű HLA-különbségek hamis asszociációt mutatnak.'
+          },
+          {
+            type: 'mcq',
+            multi: true,
+            prompt: 'Mely állítások igazak a prospektív (kohorsz) vizsgálatokra? (Több válasz is helyes!)',
+            options: [
+              'Mérőszáma a Relatív Kockázat (RR)',
+              'Nincs emlékezési torzítás (recall bias)',
+              'Klasszikus példája a Framingham Heart Study és az UK Biobank',
+              'Gyors, olcsó és ritka betegségekre ideális'
+            ],
+            correctIndices: [0, 1, 2],
+            explanation: 'A prospektív kohorsz vizsgálat drága és évtizedes lefutású (a gyors/olcsó/ritka betegségekre ideális a retrospektív eset-kontroll vizsgálat, amelynek mérőszáma az OR).'
+          },
+          {
+            type: 'fill',
+            prompt: 'Mi a GWAS vizsgálatokban alkalmazott Bonferroni-korrigált genomszintű szignifikancia-küszöb (p-érték)?',
+            answers: ['5x10^-8', '5*10^-8', '5×10^-8', '5e-8', 'p<5x10^-8', '5x10-8'],
+            explanation: 'A sokszoros tesztelés miatti I. típusú hiba elkerülésére GWAS-ban p < 5 × 10⁻⁸ a küszöb.'
+          },
+          {
+            type: 'tf',
+            prompt: 'Ha egy variánsnál OR = 1,4, a 95%-os konfidenciaintervallum (95% CI) pedig 0,9–2,1, akkor az asszociáció statisztikailag szignifikáns.',
+            answer: false,
+            explanation: 'Hamis! Mivel a 95% CI tartalmazza az 1,0 értéket, az eredmény statisztikailag NEM szignifikáns.'
+          },
+          {
+            type: 'mcq',
+            multi: false,
+            prompt: 'Az UK Biobank adatai alapján 100 korai infarktuson átesett fiatal felnőttből hánynál magyarázta magas PRS (poligénes kockázati pontszám), és hánynál ritka monogénes FH mutáció a ~3,7–3,8x kockázatot?',
+            options: [
+              '17 betegnél magas PRS, 2 betegnél monogénes FH',
+              '2 betegnél magas PRS, 17 betegnél monogénes FH',
+              '50 betegnél magas PRS, 10 betegnél monogénes FH',
+              '20 betegnél magas PRS, 20 betegnél monogénes FH'
+            ],
+            correctIndices: [0],
+            explanation: '100 korai MI esetből csak 2 volt monogénes FH, míg 17 betegnél a magas PRS önmagában magyarázta a közel négyszeres kockázatot.'
+          }
+        ]
+      },
+      {
+        id: 'deck-7-genomika-acmg',
+        name: '7. Modern genomika & Variánsinterpretáció',
+        isDefault: true,
+        questions: [
+          {
+            type: 'krillion',
+            prompt: 'Nevezz meg egy szekvenálási technológiát, platformot vagy módszert a 3 generáció valamelyikéből!',
+            explanation: '1. gen: Sanger (ddNTP lánctermináció); 2. gen: NGS / Illumina (SBS, bridge PCR, 50-300 bp); 3. gen: Long-read (Oxford Nanopore, PacBio SMRT/HiFi, PCR nélkül).',
+            tiers: [
+              { tier: 1, answers: ['sanger', 'ngs', 'illumina'] },
+              { tier: 2, answers: ['nanopore', 'oxford nanopore', 'pacbio', 'long-read'] },
+              { tier: 3, answers: ['sbs', 'sequencing by synthesis', 'smrt', 'hifi', 'ddntp', 'lánctermináció'] },
+              { tier: 4, answers: ['bridge pcr', 'híd-amplifikáció', 'reverzibilis terminátor'] }
+            ]
+          },
+          {
+            type: 'krillion',
+            prompt: 'Nevezz meg egy ACMG bizonyítékkódot (pl. patogén vagy benignus kategória)!',
+            explanation: 'Patogén kódok: PVS (Very Strong, pl. PVS1 nullvariáns), PS (Strong), PM (Moderate), PP (Supporting). Benignus kódok: BA (Stand-alone, pl. BA1 >5% gnomAD), BS (Strong), BP (Supporting).',
+            tiers: [
+              { tier: 1, answers: ['pvs1', 'pvs', 'ba1', 'ba'] },
+              { tier: 2, answers: ['ps', 'pm', 'pp', 'bs', 'bp'] },
+              { tier: 3, answers: ['ps1', 'pm2', 'pp3', 'bs1', 'bp4'] },
+              { tier: 4, answers: ['nullvariáns', 'gnomad >5%', 'mane select'] }
+            ]
+          },
+          {
+            type: 'mcq',
+            multi: false,
+            prompt: 'Két ember genomja átlagosan 0,5%-ban tér el. Mely variánstípus felelős ennek a különbségnek a döntő többségéért (~0,4%, azaz ~80%)?',
+            options: [
+              'CNV-k és szerkezeti variációk (SV)',
+              'Egy nukleotidos variánsok (SNV/SNP)',
+              'Mitokondriális mutációk',
+              'Trinukleotid repeat expanziók'
+            ],
+            correctIndices: [0],
+            explanation: 'Bár darabszámra az SNP-k a leggyakoribbak (3-4 millió/genom), azok csak a ~0,1%-ot adják; a nagy méretű CNV/SV eltérések adják a különbség ~80%-át (~0,4%).'
+          },
+          {
+            type: 'fill',
+            prompt: 'Milyen sorrendben keletkeznek a fájlformátumok a bioinformatikai pipeline során (nyers olvasat -> illesztett adat -> variánslista)?',
+            answers: ['fastq bam vcf', 'fastq -> bam -> vcf', 'fastq, bam, vcf', 'fastq-bam-vcf'],
+            explanation: 'FASTQ (bázisok + Phred Q-score) → BAM (referenciagenomhoz illesztés / alignment) → VCF (variánshívás / variant calling).'
+          },
+          {
+            type: 'mcq',
+            multi: false,
+            prompt: 'A teljes exom szekvenálás (WES) a genom 1-2%-át (~30-35 Mb) vizsgálja. A monogénes betegségeket okozó mutációk körülbelül hány százalékát fedi le?',
+            options: ['~85%', '~15%', '~50%', '100%'],
+            correctIndices: [0],
+            explanation: 'A WES a genom mindössze 1-2%-ának szekvenálásával a monogénes mutációk ~85%-át lefedi, de a mély intronikus és szabályozó hibákat nem látja.'
+          },
+          {
+            type: 'fill',
+            prompt: 'HGVS nomenklatúrában a "c." jelölés a kódoló DNS szintet jelenti. Melyik bázis kapja mindig az 1-es sorszámot?',
+            answers: ['atg a', 'startkodon a', 'a', 'a bázis', 'startkodon', 'atg'],
+            explanation: 'A "c." számozásnál az 1. nukleotid mindig a transzlációs startkodon (ATG) "A" bázisa.'
+          },
+          {
+            type: 'tf',
+            prompt: 'Ha egy betegnél ACMG Class 3 (VUS – bizonytalan jelentőségű variáns) igazolódik a BRCA1 génben, ajánlott a profilaktikus mastectomia és a tünetmentes családtagok prediktív szűrése.',
+            answer: false,
+            explanation: 'Hamis! Aranyszabály: VUS leletre TILOS definitív diagnózist alapozni, TILOS irreverzibilis beavatkozást végezni, és TILOS tünetmentes családtagok prediktív szűrését elindítani!'
+          },
+          {
+            type: 'mcq',
+            multi: false,
+            prompt: 'Mit jelentenek az ACMG 5-ös skála valószínűségi százalékai (pl. Class 5 >99%, Class 4 >90-95%, Class 3 10-90%)?',
+            options: [
+              'Annak statisztikai valószínűségét, hogy a variáns kóroki szerepű az adott génben',
+              'A betegség klinikai penetranciáját',
+              'A szekvenálás lefedettségi arányát',
+              'A variáns allélfrekvenciáját (VAF)'
+            ],
+            correctIndices: [0],
+            explanation: 'Az ACMG százalékok NEM a penetranciát jelentik, hanem a statisztikai valószínűséget arra, hogy a variáns biológiailag patológiás működést okoz az adott génben.'
+          },
+          {
+            type: 'krillion',
+            prompt: 'Nevezz meg egy ACMG másodlagos leletként (medically actionable) kötelezően jelentendő gént a tananyagból!',
+            explanation: 'Az ACMG >60-80 orvosilag kezelhető (medically actionable) gént jelöl ki másodlagos leletként (pl. BRCA1, BRCA2, LDLR, MLH1).',
+            tiers: [
+              { tier: 1, answers: ['brca1', 'brca2'] },
+              { tier: 2, answers: ['ldlr'] },
+              { tier: 3, answers: ['mlh1'] },
+              { tier: 4, answers: ['myh7'] }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'deck-8-ujszulottszur',
+        name: '8. Újszülöttszűrés & Genomikai prevenció',
+        isDefault: true,
+        questions: [
+          {
+            type: 'krillion',
+            prompt: 'Nevezz meg egy farmakogenomikai "ruletthez" kapcsolódó gént vagy gyógyszerreakciót a tananyagból!',
+            explanation: 'A BabySeq alapján legalább 5% (minden 20. ember) hordoz jelentős farmakogenomikai variánst: RYR1/CACNA1S (malignus hipertermia), DPYD (5-FU), TPMT/NUDT15 (tiopurin), HLA-B*5701 (abacavir).',
+            tiers: [
+              { tier: 1, answers: ['malignus hipertermia', 'abacavir'] },
+              { tier: 2, answers: ['ryr1', 'hla-b*5701', '5-fu', 'halothan', 'szukcinilkolin'] },
+              { tier: 3, answers: ['dpyd', 'tpmt', 'fluoropirimidin', 'tiopurin'] },
+              { tier: 4, answers: ['cacna1s', 'nudt15', 'babyseq'] }
+            ]
+          },
+          {
+            type: 'krillion',
+            prompt: 'Nevezz meg egy preszimptómás újszülöttszűréssel hatékonyan kezelhető betegséget vagy terápiáját a tananyagból!',
+            explanation: 'PKU (PAH, diéta, BH4/sapropterin/pegvaliase), SMA (SMN1, Zolgensma/Nusinersen/Risdiplam), MCAD/VLCAD (éhezés kerülése), SCID/XLA (TREC/KREC szűrés).',
+            tiers: [
+              { tier: 1, answers: ['pku', 'fenilketonúria', 'sma'] },
+              { tier: 2, answers: ['zolgensma', 'scid', 'diéta', 'fenilalaninszegény diéta', 'smn1', 'pah'] },
+              { tier: 3, answers: ['nusinersen', 'risdiplam', 'mcad', 'vlcad', 'xla', 'trec', 'krec'] },
+              { tier: 4, answers: ['onasemnogene abeparvovec', 'sapropterin', 'pegvaliase', 'bh4'] }
+            ]
+          },
+          {
+            type: 'fill',
+            prompt: 'Melyik betegség klinikai aranyszabálya az, hogy "Az idő motoneuron!"?',
+            answers: ['sma', 'spinalis muscularis atrophia', 'spinális muszkuláris atrófia'],
+            explanation: 'Az SMA (SMN1 deléció) neurológiai vészhelyzet: a már elpusztult alfa-motoneuronokat nem lehet feltámasztani, ezért kulcsfontosságú a preszimptómás szűrés.'
+          },
+          {
+            type: 'mcq',
+            multi: false,
+            prompt: 'Mi a ritka betegségek európai definíciója és kumulált populációs érintettsége?',
+            options: [
+              'Prevalencia < 1/2000, de a 6000-8000 kórkép együttesen a lakosság 6-8%-át érinti',
+              'Prevalencia < 1/100 000, összesen a lakosság <0,1%-át érinti',
+              'Prevalencia < 1/500, összesen a lakosság 20%-át érinti',
+              'Csak az 5 éves kor alatt halálos betegségek tartoznak ide'
+            ],
+            correctIndices: [0],
+            explanation: 'Ritka betegség paradoxon ("néma epidémia"): egyenként <1/2000, de együttesen a népesség 6-8%-át (Mo.-on 600-800 ezer embert) érintik.'
+          },
+          {
+            type: 'fill',
+            prompt: 'Hány évbe telik átlagosan a helyes diagnózis felállítása a "diagnosztikus odüsszeia" során?',
+            answers: ['4-8', '4-8 év', '4–8', '4–8 év'],
+            explanation: 'Átlagosan 4-8 év (extrém esetben 10-45 év) és 4-7 különböző szakorvos felkeresése szükséges átfogó szűrés hiányában.'
+          },
+          {
+            type: 'mcq',
+            multi: false,
+            prompt: 'Melyik állítás igaz a belga BabyDetect programra?',
+            options: [
+              '405 gént és 165 kezelhető betegséget vizsgál NGS panellel, és CSAK P/LP (Class 4-5) variánsokat közöl, VUS-t nem',
+              'Teljes genom szekvenálást (WGS) végez és minden VUS-t visszajelez a szülőknek',
+              'Teljesen kiváltja a hagyományos biokémiai MS/MS újszülöttszűrést',
+              'Kizárólag SMA és PKU szűrésére szolgál'
+            ],
+            correctIndices: [0],
+            explanation: 'A BabyDetect (Liège, 2022–) szárított vércseppből 405 gént vizsgál, csak P/LP variánsokat közöl (VUS-t soha), és kiegészíti (nem kiváltja) a biokémiai szűrést.'
+          },
+          {
+            type: 'fill',
+            prompt: 'Átlagosan hány súlyos, letális autoszómális recesszív betegség tünetmentes hordozója minden egészséges ember?',
+            answers: ['3-5', '3–5', '3-5 betegség'],
+            explanation: 'A jéghegy-modell szerint a patogén allélok akár 99%-a tünetmentes heterozigótákban rejtőzik; minden egészséges ember átlagosan 3-5 súlyos AR betegség hordozója.'
+          },
+          {
+            type: 'tf',
+            prompt: 'A prekoncepcionális hordozószűrés (RCS) képes teljesen kiváltani az újszülöttkori szűrést (NBS).',
+            answer: false,
+            explanation: 'Hamis! A hordozószűrés (primer prevenció) nem látja a de novo mutációkat (pl. achondroplasia 80%, Rett-szindróma 95%) és a posztzigótikus hibákat, ezért az NBS-sel egymást kiegészítik.'
+          },
+          {
+            type: 'mcq',
+            multi: false,
+            prompt: 'Mi a "Genetikai útlevél" (WGS alapú) koncepció lényege?',
+            options: [
+              'A születéskor szekvenált genomot védett adatbázisban tárolják, és életszakaszonként "virtuális panelekkel" csak a releváns adatokat kérdezik le',
+              'Születéskor az összes felnőttkori daganathajlamot és VUS-t azonnal átadják a szülőknek',
+              'A szülők genomjából megjósolják a gyermek pontos testmagasságát',
+              'A hagyományos útlevélbe nyomtatott QR-kód tartalmazza a teljes FASTQ fájlt'
+            ],
+            correctIndices: [0],
+            explanation: 'Virtuális panelekkel dinamikusan kérdezik le az adatokat: újszülöttkorban korán kezelhető betegségek, műtét előtt farmakogenomika, felnőttkorban BRCA/hordozóság.'
+          }
+        ]
+      }
+    ];
+
+    /* =========================================================================
+       2. RETRO WEB AUDIO SYNTHESIZER (No external URLs)
+    ========================================================================= */
+    const SoundFX = {
+      ctx: null,
+      muted: false,
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      },
+      playTone(freq, duration, type = 'square', vol = 0.08, slideTo = null) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+        if (slideTo) {
+          osc.frequency.exponentialRampToValueAtTime(slideTo, this.ctx.currentTime + duration);
+        }
+        gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start();
+        osc.stop(this.ctx.currentTime + duration);
+      },
+      sonar() {
+        this.playTone(880, 0.22, 'sine', 0.09, 660);
+      },
+      bubble() {
+        this.playTone(300, 0.12, 'sine', 0.08, 720);
+        setTimeout(() => this.playTone(420, 0.14, 'sine', 0.07, 940), 90);
+      },
+      success(tier = 2) {
+        const base = 330 + tier * 65;
+        this.playTone(base, 0.12, 'triangle', 0.1);
+        setTimeout(() => this.playTone(base * 1.25, 0.16, 'triangle', 0.1), 100);
+        if (tier >= 4) {
+          setTimeout(() => this.playTone(base * 1.5, 0.25, 'square', 0.07), 210);
+        }
+      },
+      error() {
+        this.playTone(180, 0.28, 'sawtooth', 0.08, 95);
+      }
+    };
+
+    /* =========================================================================
+       3. STATE & STORAGE MANAGEMENT
+    ========================================================================= */
+    let decks = [];
+    let selectedDeckId = 'all-mixed'; // 'all-mixed' or specific deck id
+    let deckStats = {};
+    let gameConfig = { mode: 'classic', timeLimit: 25 };
+
+    let gameState = {
+      active: false,
+      deckId: 'all-mixed',
+      queue: [],
+      index: 0,
+      depth: 0,
+      targetDepth: 0,
+      score: 0,
+      correctCount: 0,
+      answeredCount: 0,
+      results: [], // 'done' | 'miss'
+      reviewLog: [], // { prompt, userAnswer, correct, pts, depthGain }
+      missedQuestions: [],
+      timerRemaining: 25,
+      timerInterval: null,
+      selectedMulti: new Set()
+    };
+
+    function loadDecks() {
+      try {
+        const raw = localStorage.getItem(STORAGE_DECKS_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            decks = parsed;
+          } else {
+            decks = JSON.parse(JSON.stringify(DEFAULT_DECKS));
+          }
+        } else {
+          decks = JSON.parse(JSON.stringify(DEFAULT_DECKS));
+        }
+      } catch (e) {
+        decks = JSON.parse(JSON.stringify(DEFAULT_DECKS));
+      }
+
+      try {
+        const statsRaw = localStorage.getItem(STORAGE_DECK_STATS_KEY);
+        deckStats = statsRaw ? JSON.parse(statsRaw) : {};
+      } catch (e) {
+        deckStats = {};
+      }
+    }
+
+    function saveDeckStats(deckId, depth, score) {
+      const prev = deckStats[deckId] || { bestDepth: 0, bestScore: 0 };
+      if (depth > prev.bestDepth) prev.bestDepth = depth;
+      if (score > prev.bestScore) prev.bestScore = score;
+      deckStats[deckId] = prev;
+      try {
+        localStorage.setItem(STORAGE_DECK_STATS_KEY, JSON.stringify(deckStats));
+      } catch (e) {}
+    }
+
+    /* =========================================================================
+       4. SMART FUZZY & HUNGARIAN ACCENT-INSENSITIVE MATCHING
+    ========================================================================= */
+    function normalizeText(str) {
+      return (str || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '') // strip Hungarian accents
+        .replace(/[^a-z0-9\s-]/g, '')
+        .replace(/-/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function levenshtein(a, b) {
+      const m = a.length, n = b.length;
+      if (m === 0) return n;
+      if (n === 0) return m;
+      const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+      for (let i = 0; i <= m; i++) dp[i][0] = i;
+      for (let j = 0; j <= n; j++) dp[0][j] = j;
+      for (let i = 1; i <= m; i++) {
+        for (let j = 1; j <= n; j++) {
+          const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+          dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+        }
+      }
+      return dp[m][n];
+    }
+
+    function isFuzzyMatch(userRaw, targetRaw) {
+      const u = normalizeText(userRaw);
+      const t = normalizeText(targetRaw);
+      if (!u || !t) return false;
+      if (u === t) return true;
+      const maxLen = Math.max(u.length, t.length);
+      const dist = levenshtein(u, t);
+      if (maxLen >= 9 && dist <= 2) return true;
+      if (maxLen >= 5 && dist <= 1) return true;
+      return false;
+    }
+
+    /* =========================================================================
+       5. ANIMATED PIXEL-ART DEEP-SEA CANVAS
+    ========================================================================= */
+    const canvas = document.getElementById('ocean-canvas');
+    const ctx = canvas.getContext('2d');
+
+    let viewDepth = 0; // smoothly interpolated depth for background
+    let isStartScreen = true;
+    let clouds = [];
+    let fish = [];
+    let bubbles = [];
+    let particles = [];
+    let krillPos = { x: 80, y: 260, phase: 0 };
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+
+    function initOceanEntities() {
+      clouds = Array.from({ length: 5 }, (_, i) => ({
+        x: Math.random() * window.innerWidth,
+        y: 26 + i * 24,
+        w: 60 + Math.random() * 70,
+        speed: 0.15 + Math.random() * 0.2
+      }));
+
+      fish = Array.from({ length: 9 }, () => ({
+        x: Math.random() * window.innerWidth,
+        y: 120 + Math.random() * (window.innerHeight - 180),
+        speed: (0.35 + Math.random() * 0.65) * (Math.random() > 0.5 ? 1 : -1),
+        size: 3 + Math.floor(Math.random() * 3)
+      }));
+
+      particles = Array.from({ length: 45 }, () => ({
+        x: Math.random() * window.innerWidth,
+        y: Math.random() * window.innerHeight,
+        r: 1.5 + Math.random() * 2,
+        speed: 0.15 + Math.random() * 0.35,
+        phase: Math.random() * Math.PI * 2
+      }));
+    }
+
+    function spawnBubbleBurst(count = 18) {
+      const cx = canvas.width / 2;
+      const cy = canvas.height * 0.55;
+      for (let i = 0; i < count; i++) {
+        bubbles.push({
+          x: cx + (Math.random() - 0.5) * 140,
+          y: cy + (Math.random() - 0.5) * 60,
+          r: 2 + Math.random() * 6,
+          vy: 1.2 + Math.random() * 2.4,
+          vx: (Math.random() - 0.5) * 0.8,
+          alpha: 0.85
+        });
+      }
+    }
+
+    function getZoneForDepth(d) {
+      let current = OCEAN_ZONES[0];
+      for (const z of OCEAN_ZONES) {
+        if (d >= z.min) current = z;
+      }
+      return current;
+    }
+
+    function lerp(a, b, t) { return a + (b - a) * t; }
+
+    function drawPixelBoat(cx, surfaceY, time) {
+      const bob = Math.sin(time * 0.0025) * 4;
+      const y = surfaceY + bob;
+      ctx.save();
+      // Hull
+      ctx.fillStyle = '#0e2438';
+      ctx.fillRect(cx - 46, y - 12, 92, 14);
+      ctx.fillRect(cx - 38, y + 2, 76, 6);
+      // Cabin
+      ctx.fillRect(cx - 18, y - 28, 36, 16);
+      ctx.fillStyle = '#5ce1e6';
+      ctx.fillRect(cx - 10, y - 22, 8, 6);
+      ctx.fillRect(cx + 4, y - 22, 8, 6);
+      // Mast & Red Flag
+      ctx.fillStyle = '#0e2438';
+      ctx.fillRect(cx - 2, y - 48, 4, 20);
+      ctx.fillStyle = '#ff4d79';
+      ctx.fillRect(cx - 22, y - 48, 20, 10);
+      ctx.fillRect(cx - 26, y - 45, 6, 4);
+      ctx.restore();
+    }
+
+    function drawPixelKrill(x, y, time) {
+      const bob = Math.sin(time * 0.004) * 8;
+      const py = y + bob;
+      ctx.save();
+      ctx.shadowColor = '#ff4d79';
+      ctx.shadowBlur = 14;
+      ctx.fillStyle = '#ff4d79';
+      // Curved pixel shrimp silhouette
+      ctx.fillRect(x, py, 10, 6);
+      ctx.fillRect(x + 8, py + 4, 8, 6);
+      ctx.fillRect(x + 6, py + 10, 8, 5);
+      ctx.fillRect(x, py + 13, 7, 4);
+      // Tail & antennae
+      ctx.fillStyle = '#ff9bb3';
+      ctx.fillRect(x - 6, py - 2, 6, 2);
+      ctx.fillRect(x - 4, py + 2, 4, 2);
+      ctx.fillRect(x - 5, py + 15, 5, 3);
+      ctx.restore();
+    }
+
+    function drawDepthRuler(w, h) {
+      const rx = w - 22;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(92, 225, 230, 0.25)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(rx, 70);
+      ctx.lineTo(rx, h - 40);
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(143, 178, 204, 0.55)';
+      ctx.font = '10px "JetBrains Mono", monospace';
+      ctx.textAlign = 'right';
+
+      const baseM = Math.floor(viewDepth / 100) * 100;
+      for (let i = -2; i <= 4; i++) {
+        const m = Math.max(0, baseM + i * 100);
+        const offset = (m - viewDepth) * 0.65;
+        const ty = h * 0.45 + offset;
+        if (ty > 80 && ty < h - 50) {
+          ctx.fillRect(rx - 8, ty, 8, 2);
+          ctx.fillText(`-${m}m`, rx - 12, ty + 3);
+        }
+      }
+      // Current marker
+      ctx.fillStyle = '#ff4d79';
+      ctx.fillRect(rx - 14, h * 0.45 - 2, 16, 4);
+      ctx.restore();
+    }
+
+    function animateOcean(time) {
+      const w = canvas.width;
+      const h = canvas.height;
+      viewDepth = lerp(viewDepth, isStartScreen ? 0 : gameState.targetDepth, 0.05);
+
+      ctx.clearRect(0, 0, w, h);
+
+      if (isStartScreen) {
+        // Light pixel sky + ocean surface
+        const horizon = Math.min(250, h * 0.34);
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, horizon);
+        skyGrad.addColorStop(0, '#c8e3f0');
+        skyGrad.addColorStop(1, '#eaf5fa');
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, w, horizon);
+
+        // Drifting pixel clouds
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+        clouds.forEach(c => {
+          c.x += c.speed;
+          if (c.x > w + 40) c.x = -c.w - 20;
+          ctx.fillRect(Math.floor(c.x), Math.floor(c.y), Math.floor(c.w), 14);
+          ctx.fillRect(Math.floor(c.x + 12), Math.floor(c.y - 10), Math.floor(c.w - 24), 10);
+        });
+
+        // Pixel boat on horizon
+        drawPixelBoat(Math.max(100, w * 0.25), horizon, time);
+
+        // Deep blue water below horizon
+        const waterGrad = ctx.createLinearGradient(0, horizon, 0, h);
+        waterGrad.addColorStop(0, '#103b5c');
+        waterGrad.addColorStop(0.5, '#071d33');
+        waterGrad.addColorStop(1, '#020b14');
+        ctx.fillStyle = waterGrad;
+        ctx.fillRect(0, horizon, w, h - horizon);
+
+        // Surface foam line
+        ctx.fillStyle = 'rgba(165, 224, 245, 0.35)';
+        ctx.fillRect(0, horizon, w, 3);
+      } else {
+        // Gameplay deep sea gradient based on zone
+        const zone = getZoneForDepth(viewDepth);
+        const grad = ctx.createLinearGradient(0, 0, 0, h);
+        grad.addColorStop(0, `rgb(${zone.top[0]}, ${zone.top[1]}, ${zone.top[2]})`);
+        grad.addColorStop(1, `rgb(${zone.bot[0]}, ${zone.bot[1]}, ${zone.bot[2]})`);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Light shafts near surface
+        if (viewDepth < 900) {
+          const alpha = Math.max(0, (1 - viewDepth / 900) * 0.08);
+          ctx.fillStyle = `rgba(140, 230, 255, ${alpha})`;
+          for (let i = 0; i < 4; i++) {
+            const rx = (w * 0.2) * (i + 1) + Math.sin(time * 0.0005 + i) * 30;
+            ctx.beginPath();
+            ctx.moveTo(rx - 30, 0);
+            ctx.lineTo(rx + 40, 0);
+            ctx.lineTo(rx + 120, h);
+            ctx.lineTo(rx - 80, h);
+            ctx.closePath();
+            ctx.fill();
+          }
+        }
+
+        // Bioluminescent particles
+        particles.forEach(p => {
+          p.y -= p.speed;
+          if (p.y < -10) { p.y = h + 10; p.x = Math.random() * w; }
+          const glow = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(time * 0.003 + p.phase));
+          ctx.fillStyle = viewDepth > 1000
+            ? `rgba(92, 225, 230, ${glow})`
+            : `rgba(200, 240, 255, ${glow * 0.5})`;
+          ctx.fillRect(Math.floor(p.x), Math.floor(p.y), Math.ceil(p.r), Math.ceil(p.r));
+        });
+
+        // Pixel fish silhouettes
+        ctx.fillStyle = 'rgba(3, 12, 24, 0.55)';
+        fish.forEach(f => {
+          f.x += f.speed;
+          if (f.x > w + 30) f.x = -30;
+          if (f.x < -30) f.x = w + 30;
+          const s = f.size;
+          const fx = Math.floor(f.x);
+          const fy = Math.floor(f.y);
+          ctx.fillRect(fx, fy, s * 4, s * 2);
+          const tailX = f.speed > 0 ? fx - s * 2 : fx + s * 4;
+          ctx.fillRect(tailX, fy - s * 0.5, s * 2, s * 3);
+        });
+
+        // Glowing pixel krill on left
+        if (w > 540) {
+          drawPixelKrill(Math.min(110, w * 0.1), h * 0.48, time);
+        }
+
+        // Depth ruler on right
+        drawDepthRuler(w, h);
+      }
+
+      // Rising pixel bubbles
+      for (let i = bubbles.length - 1; i >= 0; i--) {
+        const b = bubbles[i];
+        b.y -= b.vy;
+        b.x += b.vx + Math.sin(time * 0.01 + i) * 0.4;
+        b.alpha -= 0.008;
+        if (b.alpha <= 0 || b.y < -20) {
+          bubbles.splice(i, 1);
+          continue;
+        }
+        ctx.strokeStyle = `rgba(175, 240, 255, ${b.alpha})`;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      requestAnimationFrame(animateOcean);
+    }
+
+    /* =========================================================================
+       6. UI HELPERS & NAVIGATION
+    ========================================================================= */
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      isStartScreen = (id === 'screen-start');
+      document.getElementById('hud').style.visibility = isStartScreen ? 'hidden' : 'visible';
+    }
+
+    let toastTimeout = null;
+    function showToast(msg, isError = false) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.toggle('error', isError);
+      el.classList.add('show');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => el.classList.remove('show'), 3000);
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.add('open');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    function updateMuteButtons() {
+      const icon = SoundFX.muted ? '🔇' : '🔊';
+      document.getElementById('btn-mute').textContent = icon;
+      document.getElementById('btn-mute-start').textContent = SoundFX.muted ? '🔇 HANG: KI' : '🔊 HANG: BE';
+    }
+
+    /* =========================================================================
+       7. START SCREEN RENDERING
+    ========================================================================= */
+    function renderDeckSelector() {
+      const container = document.getElementById('deck-list');
+      container.innerHTML = '';
+
+      const totalAllQ = decks.reduce((sum, d) => sum + d.questions.length, 0);
+      const cards = [
+        { id: 'all-mixed', name: '🌊 Összes tétel keverve (Nagy merülés)', count: totalAllQ },
+        ...decks.map(d => ({ id: d.id, name: d.name, count: d.questions.length }))
+      ];
+
+      let activeCount = 0;
+
+      cards.forEach(item => {
+        const isSel = selectedDeckId === item.id;
+        if (isSel) activeCount = item.count;
+        const st = deckStats[item.id];
+        const bestText = st && st.bestDepth > 0
+          ? `Rekord: ${st.bestDepth}m • ${st.bestScore} pt`
+          : 'Még nincs rekord';
+
+        const card = document.createElement('div');
+        card.className = `deck-item ${isSel ? 'selected' : ''}`;
+        card.innerHTML = `
+          <div style="width: 100%;">
+            <div style="font-size: 12px; font-weight: 700; color: #fff; line-height: 1.35;">${escapeHtml(item.name)}</div>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 6px; font-size: 10px; color: var(--text-muted);">
+              <span>${item.count} kérdés</span>
+              <span style="color: ${st && st.bestDepth > 0 ? 'var(--cyan)' : 'var(--text-muted)'};">${bestText}</span>
+            </div>
+          </div>
+        `;
+        card.addEventListener('click', () => {
+          selectedDeckId = item.id;
+          renderDeckSelector();
+        });
+        container.appendChild(card);
+      });
+
+      const playCount = gameConfig.mode === 'classic' ? Math.min(7, activeCount) : activeCount;
+      document.getElementById('selected-count-label').textContent = `${playCount} / ${activeCount} kérdés ebben a merülésben`;
+      document.getElementById('btn-start-dive').disabled = activeCount === 0;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    /* =========================================================================
+       8. GAMEPLAY ENGINE
+    ========================================================================= */
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function startDive(customQueue = null) {
+      SoundFX.sonar();
+      let pool = [];
+      if (customQueue) {
+        pool = shuffleArray(customQueue);
+      } else {
+        if (selectedDeckId === 'all-mixed') {
+          decks.forEach(d => pool.push(...d.questions));
+        } else {
+          const found = decks.find(d => d.id === selectedDeckId);
+          if (found) pool.push(...found.questions);
+        }
+        pool = shuffleArray(pool);
+        if (gameConfig.mode === 'classic') {
+          pool = pool.slice(0, Math.min(7, pool.length));
+        }
+      }
+
+      if (pool.length === 0) {
+        showToast('A kiválasztott csomag üres!', true);
+        return;
+      }
+
+      gameState = {
+        active: true,
+        deckId: customQueue ? 'replay' : selectedDeckId,
+        queue: pool,
+        index: 0,
+        depth: 0,
+        targetDepth: 0,
+        score: 0,
+        correctCount: 0,
+        answeredCount: 0,
+        results: [],
+        reviewLog: [],
+        missedQuestions: [],
+        timerRemaining: gameConfig.timeLimit,
+        timerInterval: null,
+        selectedMulti: new Set()
+      };
+
+      updateHUD();
+      loadCurrentQuestion();
+    }
+
+    function updateHUD() {
+      document.getElementById('hud-depth').textContent = `${gameState.depth}m`;
+      document.getElementById('hud-score').textContent = `${gameState.score}`;
+      document.getElementById('hud-zone').textContent = getZoneForDepth(gameState.depth).name;
+
+      const sqContainer = document.getElementById('hud-squares');
+      sqContainer.innerHTML = '';
+
+      const total = gameState.queue.length;
+      if (total <= 12) {
+        for (let i = 0; i < total; i++) {
+          const sq = document.createElement('div');
+          sq.className = 'prog-sq';
+          if (i < gameState.results.length) {
+            sq.classList.add(gameState.results[i]);
+          } else if (i === gameState.index) {
+            sq.classList.add('current');
+          }
+          sqContainer.appendChild(sq);
+        }
+      } else {
+        sqContainer.innerHTML = `<span style="color: var(--cyan); font-size: 11px;">${gameState.correctCount} helyes / ${gameState.answeredCount} megválaszolva</span>`;
+      }
+      document.getElementById('hud-progress-text').textContent =
+        `PROMPT ${Math.min(gameState.index + 1, total)} OF ${total}`;
+    }
+
+    function loadCurrentQuestion() {
+      clearInterval(gameState.timerInterval);
+      if (gameState.index >= gameState.queue.length) {
+        showSummary();
+        return;
+      }
+
+      const q = gameState.queue[gameState.index];
+      updateHUD();
+      showScreen('screen-question');
+
+      const badge = document.getElementById('q-badge');
+      const promptEl = document.getElementById('q-prompt');
+      const subhint = document.getElementById('q-subhint');
+      const textArea = document.getElementById('input-area-text');
+      const choiceArea = document.getElementById('input-area-choices');
+      const inputEl = document.getElementById('answer-input');
+      const optContainer = document.getElementById('options-container');
+      const btnMulti = document.getElementById('btn-submit-multi');
+
+      promptEl.textContent = q.prompt;
+      textArea.style.display = 'none';
+      choiceArea.style.display = 'none';
+      btnMulti.style.display = 'none';
+      gameState.selectedMulti.clear();
+
+      if (q.type === 'krillion') {
+        badge.textContent = 'KRILLION • RITKASÁG-ALAPÚ';
+        subhint.textContent = '▼ a ritkább, pontosabb válaszok mélyebbre merülnek ▼';
+        textArea.style.display = 'flex';
+        inputEl.value = '';
+        inputEl.placeholder = 'Írj be egy helyes választ...';
+        setTimeout(() => inputEl.focus(), 50);
+      } else if (q.type === 'fill' || q.type === 'definition') {
+        badge.textContent = 'DEFINÍCIÓ / RÖVID VÁLASZ';
+        subhint.textContent = '▼ írd be a választ (ékezetek nélkül is elfogadja) ▼';
+        textArea.style.display = 'flex';
+        inputEl.value = '';
+        inputEl.placeholder = 'Írd be a fogalmat vagy értéket...';
+        setTimeout(() => inputEl.focus(), 50);
+      } else if (q.type === 'mcq') {
+        badge.textContent = q.multi ? 'FELELETVÁLASZTÓS • TÖBB VÁLASZ IS HELYES!' : 'FELELETVÁLASZTÓS • 1 HELYES VÁLASZ';
+        subhint.textContent = q.multi ? 'Jelöld meg az összes helyes választ, majd kattints a BEKÜLDÉS gombra!' : 'Kattints a helyes válaszra!';
+        choiceArea.style.display = 'flex';
+        document.getElementById('choice-instruction').textContent = q.multi ? 'Több válasz is helyes!' : '1 helyes válasz';
+        optContainer.className = 'options-grid';
+        optContainer.innerHTML = '';
+
+        const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
+        q.options.forEach((opt, idx) => {
+          const btn = document.createElement('button');
+          btn.className = 'opt-btn';
+          btn.innerHTML = `<span class="opt-key">${letters[idx] || idx + 1}</span><span>${escapeHtml(opt)}</span>`;
+          btn.addEventListener('click', () => {
+            if (q.multi) {
+              if (gameState.selectedMulti.has(idx)) {
+                gameState.selectedMulti.delete(idx);
+                btn.classList.remove('selected');
+              } else {
+                gameState.selectedMulti.add(idx);
+                btn.classList.add('selected');
+              }
+            } else {
+              evaluateMCQ([idx]);
+            }
+          });
+          optContainer.appendChild(btn);
+        });
+
+        if (q.multi) {
+          btnMulti.style.display = 'inline-flex';
+        }
+      } else if (q.type === 'tf' || q.type === 'true_false') {
+        badge.textContent = 'IGAZ / HAMIS';
+        subhint.textContent = 'Döntsd el gyorsan, hogy igaz-e az állítás!';
+        choiceArea.style.display = 'flex';
+        document.getElementById('choice-instruction').textContent = 'Válassz egyet!';
+        optContainer.className = 'options-grid two-col';
+        optContainer.innerHTML = `
+          <button class="opt-btn" style="justify-content: center; font-size: 16px;" onclick="evaluateTrueFalse(true)">
+            <span class="opt-key" style="color: var(--green); border-color: var(--green);">✓</span> IGAZ
+          </button>
+          <button class="opt-btn" style="justify-content: center; font-size: 16px;" onclick="evaluateTrueFalse(false)">
+            <span class="opt-key" style="color: var(--red); border-color: var(--red);">✕</span> HAMIS
+          </button>
+        `;
+      }
+
+      startQuestionTimer();
+    }
+
+    function startQuestionTimer() {
+      const tText = document.getElementById('timer-text');
+      const tChoice = document.getElementById('timer-choice');
+      tText.classList.remove('urgent');
+      tChoice.classList.remove('urgent');
+
+      if (gameConfig.timeLimit === 0) {
+        tText.textContent = '∞';
+        tChoice.textContent = '∞';
+        return;
+      }
+
+      gameState.timerRemaining = gameConfig.timeLimit;
+      tText.textContent = gameState.timerRemaining;
+      tChoice.textContent = gameState.timerRemaining;
+
+      gameState.timerInterval = setInterval(() => {
+        gameState.timerRemaining--;
+        tText.textContent = gameState.timerRemaining;
+        tChoice.textContent = gameState.timerRemaining;
+
+        if (gameState.timerRemaining <= 5) {
+          tText.classList.add('urgent');
+          tChoice.classList.add('urgent');
+        }
+
+        if (gameState.timerRemaining <= 0) {
+          clearInterval(gameState.timerInterval);
+          handleTimeout();
+        }
+      }, 1000);
+    }
+
+    function handleTimeout() {
+      const q = gameState.queue[gameState.index];
+      showFeedback({
+        correct: false,
+        tierTitle: 'LEJÁRT AZ IDŐ!',
+        tierCss: 'tier-0',
+        userAnswer: 'Nem érkezett válasz',
+        pts: 0,
+        depthGain: 0,
+        tagline: 'Felszínre sodródtál!',
+        question: q
+      });
+    }
+
+    function submitTextAnswer() {
+      const q = gameState.queue[gameState.index];
+      const val = document.getElementById('answer-input').value.trim();
+      if (!val) {
+        showToast('Írj be egy választ!', true);
+        return;
+      }
+      clearInterval(gameState.timerInterval);
+
+      if (q.type === 'krillion') {
+        // Check from rarest tier (4) down to 1 so best match wins
+        let matchedTier = null;
+        const sortedTiers = [...q.tiers].sort((a, b) => b.tier - a.tier);
+        for (const tObj of sortedTiers) {
+          if (tObj.answers.some(ans => isFuzzyMatch(val, ans))) {
+            matchedTier = tObj.tier;
+            break;
+          }
+        }
+
+        if (matchedTier && KRILLION_TIERS[matchedTier]) {
+          const meta = KRILLION_TIERS[matchedTier];
+          showFeedback({
+            correct: true,
+            tierNum: matchedTier,
+            tierTitle: meta.name,
+            tierCss: meta.css,
+            userAnswer: `"${val}"`,
+            pts: meta.pts,
+            depthGain: meta.depth,
+            tagline: meta.tagline,
+            question: q
+          });
+        } else {
+          showFeedback({
+            correct: false,
+            tierTitle: 'FELSZÍNRE SODRÓDTÁL',
+            tierCss: 'tier-0',
+            userAnswer: `"${val}"`,
+            pts: 0,
+            depthGain: 0,
+            tagline: 'Ez a válasz nem szerepel a tananyag elfogadott listáján.',
+            question: q
+          });
+        }
+      } else if (q.type === 'fill' || q.type === 'definition') {
+        const isCorrect = q.answers.some(ans => isFuzzyMatch(val, ans));
+        if (isCorrect) {
+          showFeedback({
+            correct: true,
+            tierNum: 3,
+            tierTitle: 'PONTOS TALÁLAT',
+            tierCss: 'tier-3',
+            userAnswer: `"${val}"`,
+            pts: 40,
+            depthGain: 350,
+            tagline: 'Pontos, megbízható fogalomismeret!',
+            question: q
+          });
+        } else {
+          showFeedback({
+            correct: false,
+            tierTitle: 'FELSZÍNRE SODRÓDTÁL',
+            tierCss: 'tier-0',
+            userAnswer: `"${val}"`,
+            pts: 0,
+            depthGain: 0,
+            tagline: `Helyes válasz: ${q.answers[0]}`,
+            question: q
+          });
+        }
+      }
+    }
+
+    function evaluateMCQ(selectedIndices) {
+      clearInterval(gameState.timerInterval);
+      const q = gameState.queue[gameState.index];
+      const sortedSel = [...selectedIndices].sort((a, b) => a - b);
+      const sortedCor = [...q.correctIndices].sort((a, b) => a - b);
+      const isCorrect = sortedSel.length === sortedCor.length &&
+                        sortedSel.every((v, i) => v === sortedCor[i]);
+
+      const userText = selectedIndices.length
+        ? selectedIndices.map(i => q.options[i]).join(', ')
+        : 'Nincs kiválasztva';
+      const correctText = q.correctIndices.map(i => q.options[i]).join(', ');
+
+      if (isCorrect) {
+        showFeedback({
+          correct: true,
+          tierNum: 2,
+          tierTitle: 'HELYES VÁLASZ',
+          tierCss: 'tier-2',
+          userAnswer: `"${userText}"`,
+          pts: 30,
+          depthGain: 300,
+          tagline: 'Szép merülés!',
+          question: q
+        });
+      } else {
+        showFeedback({
+          correct: false,
+          tierTitle: 'FELSZÍNRE SODRÓDTÁL',
+          tierCss: 'tier-0',
+          userAnswer: `"${userText}"`,
+          pts: 0,
+          depthGain: 0,
+          tagline: `Helyes válasz: ${correctText}`,
+          question: q
+        });
+      }
+    }
+
+    function evaluateTrueFalse(choiceBool) {
+      clearInterval(gameState.timerInterval);
+      const q = gameState.queue[gameState.index];
+      const isCorrect = choiceBool === q.answer;
+      const userText = choiceBool ? 'IGAZ' : 'HAMIS';
+
+      if (isCorrect) {
+        showFeedback({
+          correct: true,
+          tierNum: 2,
+          tierTitle: 'HELYES!',
+          tierCss: 'tier-2',
+          userAnswer: `"${userText}"`,
+          pts: 20,
+          depthGain: 200,
+          tagline: 'Biztos megérzés és tudás.',
+          question: q
+        });
+      } else {
+        showFeedback({
+          correct: false,
+          tierTitle: 'FELSZÍNRE SODRÓDTÁL',
+          tierCss: 'tier-0',
+          userAnswer: `"${userText}"`,
+          pts: 0,
+          depthGain: 0,
+          tagline: `A helyes válasz: ${q.answer ? 'IGAZ' : 'HAMIS'}`,
+          question: q
+        });
+      }
+    }
+
+    function showFeedback({ correct, tierNum = 1, tierTitle, tierCss, userAnswer, pts, depthGain, tagline, question }) {
+      gameState.answeredCount++;
+      gameState.reviewLog.push({
+        prompt: question.prompt,
+        userAnswer,
+        correct,
+        pts,
+        depthGain
+      });
+
+      if (correct) {
+        gameState.correctCount++;
+        gameState.score += pts;
+        gameState.depth += depthGain;
+        gameState.targetDepth = gameState.depth;
+        gameState.results.push('done');
+        SoundFX.success(tierNum);
+        SoundFX.bubble();
+        spawnBubbleBurst(24);
+      } else {
+        gameState.results.push('miss');
+        gameState.missedQuestions.push(question);
+        SoundFX.error();
+      }
+
+      updateHUD();
+      showScreen('screen-feedback');
+
+      const fbTier = document.getElementById('fb-tier');
+      fbTier.textContent = tierTitle;
+      fbTier.className = `tier-badge ${tierCss}`;
+
+      document.getElementById('fb-user-answer').textContent = userAnswer;
+      document.getElementById('fb-points').textContent = `+${pts} PTS • merülés ${depthGain}m`;
+      document.getElementById('fb-tagline').textContent = tagline;
+
+      const expBox = document.getElementById('fb-explanation');
+      expBox.innerHTML = `<strong>Magyarázat:</strong> ${escapeHtml(question.explanation || 'Nincs megadva magyarázat.')}`;
+
+      // Show deeper answers for Krillion questions
+      const deeperWrap = document.getElementById('fb-deeper-wrap');
+      const deeperList = document.getElementById('fb-deeper-list');
+      if (question.type === 'krillion') {
+        deeperWrap.style.display = 'block';
+        deeperList.innerHTML = '';
+        const sorted = [...question.tiers].sort((a, b) => a.tier - b.tier);
+        sorted.forEach(tObj => {
+          const meta = KRILLION_TIERS[tObj.tier];
+          const row = document.createElement('div');
+          row.className = 'deeper-row';
+          row.innerHTML = `
+            <span class="deeper-tag ${meta.css}">${meta.name} (+${meta.depth}m)</span>
+            <span style="color: #d7ebf9;">${escapeHtml(tObj.answers.join(', '))}</span>
+          `;
+          deeperList.appendChild(row);
+        });
+      } else {
+        deeperWrap.style.display = 'none';
+      }
+
+      const nextBtn = document.getElementById('btn-next');
+      const isLast = gameState.index + 1 >= gameState.queue.length;
+      nextBtn.textContent = isLast ? 'EREDMÉNYEK MEGTEKINTÉSE ▼' : 'TOVÁBB MERÜLÉS ▼';
+    }
+
+    function showSummary() {
+      clearInterval(gameState.timerInterval);
+      showScreen('screen-summary');
+
+      const acc = gameState.answeredCount > 0
+        ? Math.round((gameState.correctCount / gameState.answeredCount) * 100)
+        : 0;
+
+      document.getElementById('sum-depth').textContent = `${gameState.depth}m`;
+      document.getElementById('sum-score').textContent = `${gameState.score}`;
+      document.getElementById('sum-acc').textContent = `${acc}%`;
+
+      const zone = getZoneForDepth(gameState.depth);
+      document.getElementById('sum-zone-info').textContent = `Elért zóna: ${zone.name}`;
+
+      let rank = 'FELSZÍNI BÚVÁR';
+      if (gameState.depth >= 3500) rank = 'KRILLION-ÁROK LEGENDA';
+      else if (gameState.depth >= 2000) rank = 'ABISSZÁLIS KUTATÓ';
+      else if (gameState.depth >= 1000) rank = 'ÉJFÉLI MESTER';
+      else if (gameState.depth >= 400) rank = 'SZÜRKÜLETI MERÜLŐ';
+      document.getElementById('sum-title').textContent = rank;
+
+      // Full Dive Log review
+      const reviewList = document.getElementById('sum-review-list');
+      reviewList.innerHTML = '';
+      gameState.reviewLog.forEach((item, idx) => {
+        const div = document.createElement('div');
+        div.style.cssText = `padding: 8px 10px; border-radius: 4px; border-left: 3px solid ${item.correct ? 'var(--green)' : 'var(--red)'}; background: rgba(255,255,255,0.03);`;
+        div.innerHTML = `
+          <div style="color: #fff; font-weight: 600;">${idx + 1}. ${escapeHtml(item.prompt)}</div>
+          <div style="font-size: 11px; margin-top: 3px; color: ${item.correct ? 'var(--cyan)' : 'var(--red)'};">
+            ${item.correct ? '✓' : '✕'} Válaszod: ${escapeHtml(item.userAnswer)} ${item.correct ? `(+${item.pts} pt, +${item.depthGain}m)` : ''}
+          </div>
+        `;
+        reviewList.appendChild(div);
+      });
+
+      const btnReplayMissed = document.getElementById('btn-replay-missed');
+      btnReplayMissed.style.display = gameState.missedQuestions.length > 0 ? 'inline-flex' : 'none';
+
+      if (gameState.deckId !== 'replay') {
+        saveDeckStats(gameState.deckId, gameState.depth, gameState.score);
+      }
+      saveDiveToLog(gameState.depth, gameState.score, acc, gameConfig.mode);
+      renderDeckSelector();
+    }
+
+    function showSummary() {
+      clearInterval(gameState.timerInterval);
+      showScreen('screen-summary');
+
+      const acc = gameState.answeredCount > 0
+        ? Math.round((gameState.correctCount / gameState.answeredCount) * 100)
+        : 0;
+
+      document.getElementById('sum-depth').textContent = `${gameState.depth}m`;
+      document.getElementById('sum-score').textContent = `${gameState.score}`;
+      document.getElementById('sum-acc').textContent = `${acc}%`;
+
+      const zone = getZoneForDepth(gameState.depth);
+      document.getElementById('sum-zone-info').textContent = `Elért zóna: ${zone.name}`;
+
+      let rank = 'FELSZÍNI BÚVÁR';
+      if (gameState.depth >= 4000) rank = 'HADÁLIS LEGENDA';
+      else if (gameState.depth >= 2500) rank = 'ABISSZÁLIS KUTATÓ';
+      else if (gameState.depth >= 1200) rank = 'MÉLYTENGERI MESTER';
+      else if (gameState.depth >= 500) rank = 'SZÜRKÜLETI MERÜLŐ';
+      document.getElementById('sum-title').textContent = rank;
+
+      const missedBox = document.getElementById('sum-missed-box');
+      const missedList = document.getElementById('sum-missed-list');
+      const btnReplayMissed = document.getElementById('btn-replay-missed');
+
+      if (gameState.missedQuestions.length > 0) {
+        missedBox.style.display = 'block';
+        btnReplayMissed.style.display = 'inline-flex';
+        missedList.innerHTML = '';
+        gameState.missedQuestions.forEach(mq => {
+          const li = document.createElement('li');
+          li.textContent = mq.prompt;
+          missedList.appendChild(li);
+        });
+      } else {
+        missedBox.style.display = 'none';
+        btnReplayMissed.style.display = 'none';
+      }
+
+      saveDiveToLog(gameState.depth, gameState.score, acc, gameConfig.mode);
+    }
+
+    /* =========================================================================
+       9. DECK MANAGER & DIVE LOG MODALS
+    ========================================================================= */
+    const JSON_SCHEMA_EXAMPLE = `{
+  "name": "Saját Tananyag Csomag",
+  "questions": [
+    {
+      "type": "krillion",
+      "prompt": "Nevezz meg egy ...",
+      "explanation": "Rövid magyarázat a tananyagból.",
+      "tiers": [
+        { "tier": 1, "answers": ["kézenfekvő válasz"] },
+        { "tier": 2, "answers": ["stabil alaptudás"] },
+        { "tier": 3, "answers": ["komoly vizsgarészlet"] },
+        { "tier": 4, "answers": ["ritka, professzori válasz"] }
+      ]
+    },
+    {
+      "type": "fill",
+      "prompt": "Mi a neve annak a jelenségnek, amikor...?",
+      "answers": ["helyes fogalom", "alternatív név"],
+      "explanation": "Magyarázat."
+    },
+    {
+      "type": "mcq",
+      "multi": false,
+      "prompt": "Melyik állítás igaz?",
+      "options": ["Opció A", "Opció B", "Opció C"],
+      "correctIndices": [0],
+      "explanation": "Magyarázat."
+    },
+    {
+      "type": "tf",
+      "prompt": "Igaz vagy hamis állítás...",
+      "answer": true,
+      "explanation": "Magyarázat."
+    }
+  ]
+}`;
+
+    function renderManagerDecks() {
+      const list = document.getElementById('manager-deck-list');
+      list.innerHTML = '';
+      decks.forEach(d => {
+        const row = document.createElement('div');
+        row.className = 'pixel-box';
+        row.style.cssText = 'padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;';
+        row.innerHTML = `
+          <div>
+            <div style="font-weight: 700; font-size: 13px; color: #fff;">${escapeHtml(d.name)}</div>
+            <div style="font-size: 11px; color: var(--text-muted);">${d.questions.length} kérdés</div>
+          </div>
+          <div style="display: flex; gap: 6px;">
+            <button class="btn btn-ghost" onclick="exportDeck('${d.id}')">⬇ JSON</button>
+            <button class="btn btn-ghost" style="color: var(--red);" onclick="deleteDeck('${d.id}')">🗑 Törlés</button>
+          </div>
+        `;
+        list.appendChild(row);
+      });
+
+      // Populate builder deck dropdown with "+ Új csomag létrehozása"
+      const sel = document.getElementById('b-deck');
+      sel.innerHTML = decks.map(d => `<option value="${d.id}">${escapeHtml(d.name)}</option>`).join('') +
+                      `<option value="__new__">+ Új csomag létrehozása...</option>`;
+      document.getElementById('b-new-deck-wrap').style.display = sel.value === '__new__' ? 'block' : 'none';
+    }
+  ]
+}`;
+
+    function renderManagerDecks() {
+      const list = document.getElementById('manager-deck-list');
+      list.innerHTML = '';
+      decks.forEach(d => {
+        const row = document.createElement('div');
+        row.className = 'pixel-box';
+        row.style.cssText = 'padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;';
+        row.innerHTML = `
+          <div>
+            <div style="font-weight: 700; font-size: 13px; color: #fff;">${escapeHtml(d.name)}</div>
+            <div style="font-size: 11px; color: var(--text-muted);">${d.questions.length} kérdés</div>
+          </div>
+          <div style="display: flex; gap: 6px;">
+            <button class="btn btn-ghost" onclick="exportDeck('${d.id}')">⬇ JSON</button>
+            <button class="btn btn-ghost" style="color: var(--red);" onclick="deleteDeck('${d.id}')">🗑 Törlés</button>
+          </div>
+        `;
+        list.appendChild(row);
+      });
+
+      // Populate builder deck dropdown
+      const sel = document.getElementById('b-deck');
+      sel.innerHTML = decks.map(d => `<option value="${d.id}">${escapeHtml(d.name)}</option>`).join('');
+    }
+
+    function exportDeck(id) {
+      const deck = decks.find(d => d.id === id);
+      if (!deck) return;
+      const blob = new Blob([JSON.stringify(deck, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${normalizeText(deck.name).replace(/\s+/g, '_')}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('JSON fájl letöltve!');
+    }
+
+    function deleteDeck(id) {
+      if (decks.length <= 1) {
+        showToast('Legalább 1 csomagnak maradnia kell!', true);
+        return;
+      }
+      decks = decks.filter(d => d.id !== id);
+      selectedDeckIds.delete(id);
+      saveDecks();
+      renderManagerDecks();
+      renderDeckSelector();
+      showToast('Csomag törölve.');
+    }
+
+    function importJsonString(rawText) {
+      const errBox = document.getElementById('import-error');
+      errBox.style.display = 'none';
+      try {
+        const parsed = JSON.parse(rawText);
+        if (!parsed || typeof parsed.name !== 'string' || !Array.isArray(parsed.questions) || parsed.questions.length === 0) {
+          throw new Error('A JSON-nak tartalmaznia kell egy "name" (szöveg) és egy nem üres "questions" (tömb) mezőt.');
+        }
+
+        // Validate each question minimally
+        parsed.questions.forEach((q, idx) => {
+          if (!['krillion', 'fill', 'definition', 'mcq', 'tf', 'true_false'].includes(q.type)) {
+            throw new Error(`A(z) ${idx + 1}. kérdés típusa érvénytelen: "${q.type}".`);
+          }
+          if (!q.prompt) {
+            throw new Error(`A(z) ${idx + 1}. kérdésnél hiányzik a "prompt" mező.`);
+          }
+        });
+
+        const existing = decks.find(d => d.name.toLowerCase() === parsed.name.trim().toLowerCase());
+        if (existing) {
+          existing.questions.push(...parsed.questions);
+          selectedDeckId = existing.id;
+          showToast(`${parsed.questions.length} új kérdés hozzáadva a(z) "${existing.name}" csomaghoz!`);
+        } else {
+          const newId = 'custom-' + Date.now();
+          decks.push({
+            id: newId,
+            name: parsed.name.trim(),
+            isDefault: false,
+            questions: parsed.questions
+          });
+          selectedDeckId = newId;
+          showToast(`Új csomag létrehozva: "${parsed.name}" (${parsed.questions.length} kérdés)!`);
+        }
+
+        saveDecks();
+        renderManagerDecks();
+        renderDeckSelector();
+        document.getElementById('json-paste-area').value = '';
+      } catch (err) {
+        errBox.textContent = 'Hiba az importáláskor: ' + err.message;
+        errBox.style.display = 'block';
+      }
+    }
+
+    function renderDiveLog() {
+      const log = loadDiveLog();
+      document.getElementById('log-best-depth').textContent = `${log.bestDepth}m`;
+      document.getElementById('log-best-score').textContent = `${log.bestScore}`;
+      const hist = document.getElementById('log-history');
+      if (log.history.length === 0) {
+        hist.innerHTML = '<div style="font-size: 12px; color: var(--text-muted);">Még nincs rögzített merülés.</div>';
+        return;
+      }
+      hist.innerHTML = log.history.map(item => `
+        <div class="pixel-box" style="padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; font-size: 12px;">
+          <div>
+            <strong style="color: var(--cyan);">${item.depth}m</strong> •
+            <strong style="color: var(--pink);">${item.score} pt</strong>
+            <span style="color: var(--text-muted);">(${item.acc}% • ${item.mode})</span>
+          </div>
+          <span style="color: var(--text-muted); font-size: 11px;">${item.date}</span>
+        </div>
+      `).join('');
+    }
+
+    /* =========================================================================
+       10. EVENT LISTENERS & INITIALIZATION
+    ========================================================================= */
+    function bindEvents() {
+      // Mode & Timer pills
+      document.querySelectorAll('#mode-selector .pill-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#mode-selector .pill-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          gameConfig.mode = btn.dataset.mode;
+          renderDeckSelector();
+        });
+      });
+
+      document.querySelectorAll('#timer-selector .pill-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#timer-selector .pill-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          gameConfig.timeLimit = parseInt(btn.dataset.time, 10);
+        });
+      });
+
+      // Start & navigation buttons
+      document.getElementById('btn-start-dive').addEventListener('click', () => startDive());
+      document.getElementById('btn-play-again').addEventListener('click', () => startDive());
+      document.getElementById('btn-replay-missed').addEventListener('click', () => startDive(gameState.missedQuestions));
+      document.getElementById('btn-back-menu').addEventListener('click', () => showScreen('screen-start'));
+      document.getElementById('btn-quit').addEventListener('click', () => {
+        clearInterval(gameState.timerInterval);
+        showScreen('screen-start');
+      });
+
+      // Mute toggle
+      const toggleMute = () => {
+        SoundFX.muted = !SoundFX.muted;
+        updateMuteButtons();
+      };
+      document.getElementById('btn-mute').addEventListener('click', toggleMute);
+      document.getElementById('btn-mute-start').addEventListener('click', toggleMute);
+
+      // Submit text answer
+      document.getElementById('btn-submit-text').addEventListener('click', submitTextAnswer);
+      document.getElementById('answer-input').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') submitTextAnswer();
+      });
+
+      // Submit multi-select MCQ
+      document.getElementById('btn-submit-multi').addEventListener('click', () => {
+        if (gameState.selectedMulti.size === 0) {
+          showToast('Jelölj ki legalább egy opciót!', true);
+          return;
+        }
+        evaluateMCQ([...gameState.selectedMulti]);
+      });
+
+      // Next question
+      document.getElementById('btn-next').addEventListener('click', () => {
+        gameState.index++;
+        loadCurrentQuestion();
+      });
+
+      // Modals
+      document.getElementById('btn-open-manager').addEventListener('click', () => {
+        renderManagerDecks();
+        document.getElementById('schema-code').textContent = JSON_SCHEMA_EXAMPLE;
+        openModal('modal-manager');
+      });
+
+      document.getElementById('btn-open-log').addEventListener('click', () => {
+        renderDiveLog();
+        openModal('modal-log');
+      });
+
+      // Manager Tabs
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+          document.querySelectorAll('.tab-pane').forEach(p => p.style.display = 'none');
+          btn.classList.add('active');
+          document.getElementById(btn.dataset.tab).style.display = 'block';
+        });
+      });
+
+      // JSON File upload
+      document.getElementById('json-file-input').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          document.getElementById('json-paste-area').value = ev.target.result;
+          showToast('Fájl betöltve! Kattints az Importálás gombra.');
+        };
+        reader.readAsText(file);
+      });
+
+      document.getElementById('btn-run-import').addEventListener('click', () => {
+        const raw = document.getElementById('json-paste-area').value.trim();
+        if (!raw) {
+          showToast('Illessz be JSON szöveget előbb!', true);
+          return;
+        }
+        importJsonString(raw);
+      });
+
+      // Copy schema (using execCommand fallback for iFrame safety)
+      document.getElementById('btn-copy-schema').addEventListener('click', () => {
+        const temp = document.createElement('textarea');
+        temp.value = JSON_SCHEMA_EXAMPLE;
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand('copy');
+        document.body.removeChild(temp);
+        showToast('JSON sablon vágólapra másolva!');
+      });
+
+      // Reset defaults
+      document.getElementById('btn-reset-defaults').addEventListener('click', () => {
+        decks = JSON.parse(JSON.stringify(DEFAULT_DECKS));
+        selectedDeckId = 'all-mixed';
+        saveDecks();
+        renderManagerDecks();
+        renderDeckSelector();
+        showToast('Alapértelmezett Orvosi genetika csomagok visszaállítva.');
+      });
+
+      // Manual Builder deck/type switch
+      document.getElementById('b-deck').addEventListener('change', (e) => {
+        document.getElementById('b-new-deck-wrap').style.display = e.target.value === '__new__' ? 'block' : 'none';
+      });
+
+      document.getElementById('b-type').addEventListener('change', (e) => {
+        const t = e.target.value;
+        document.getElementById('b-fields-krillion').style.display = t === 'krillion' ? 'block' : 'none';
+        document.getElementById('b-fields-fill').style.display = t === 'fill' ? 'block' : 'none';
+        document.getElementById('b-fields-mcq').style.display = t === 'mcq' ? 'block' : 'none';
+        document.getElementById('b-fields-tf').style.display = t === 'tf' ? 'block' : 'none';
+      });
+
+      // Save manual question
+      document.getElementById('btn-save-question').addEventListener('click', () => {
+        let deckId = document.getElementById('b-deck').value;
+        const type = document.getElementById('b-type').value;
+        const prompt = document.getElementById('b-prompt').value.trim();
+        const explanation = document.getElementById('b-explanation').value.trim();
+
+        if (!prompt) {
+          showToast('Add meg a kérdés szövegét!', true);
+          return;
+        }
+
+        let deck = null;
+        if (deckId === '__new__') {
+          const newName = document.getElementById('b-new-deck-name').value.trim();
+          if (!newName) {
+            showToast('Add meg az új csomag nevét!', true);
+            return;
+          }
+          deckId = 'custom-' + Date.now();
+          deck = { id: deckId, name: newName, isDefault: false, questions: [] };
+          decks.push(deck);
+        } else {
+          deck = decks.find(d => d.id === deckId);
+        }
+        if (!deck) return;
+
+        let newQ = { type, prompt, explanation };
+
+        if (type === 'krillion') {
+          const tiers = [];
+          for (let i = 1; i <= 4; i++) {
+            const val = document.getElementById(`b-k-${i}`).value.trim();
+            if (val) {
+              const answers = val.split(',').map(s => s.trim()).filter(Boolean);
+              if (answers.length) tiers.push({ tier: i, answers });
+            }
+          }
+          if (tiers.length === 0) {
+            showToast('Adj meg legalább egy szinthez válaszokat!', true);
+            return;
+          }
+          newQ.tiers = tiers;
+        } else if (type === 'fill') {
+          const ansRaw = document.getElementById('b-d-answers').value.trim();
+          const answers = ansRaw.split(',').map(s => s.trim()).filter(Boolean);
+          if (answers.length === 0) {
+            showToast('Adj meg legalább egy elfogadott választ!', true);
+            return;
+          }
+          newQ.answers = answers;
+        } else if (type === 'mcq') {
+          const lines = document.getElementById('b-m-options').value.split('\n').map(l => l.trim()).filter(Boolean);
+          if (lines.length < 2) {
+            showToast('Adj meg legalább 2 opciót!', true);
+            return;
+          }
+          const options = [];
+          const correctIndices = [];
+          lines.forEach((line, idx) => {
+            if (line.startsWith('*')) {
+              options.push(line.slice(1).trim());
+              correctIndices.push(idx);
+            } else {
+              options.push(line);
+            }
+          });
+          if (correctIndices.length === 0) {
+            showToast('Jelölj meg legalább egy helyes választ * csillaggal!', true);
+            return;
+          }
+          newQ.options = options;
+          newQ.correctIndices = correctIndices;
+          newQ.multi = document.getElementById('b-m-multi').checked || correctIndices.length > 1;
+        } else if (type === 'tf') {
+          newQ.answer = document.getElementById('b-tf-answer').value === 'true';
+        }
+
+        deck.questions.push(newQ);
+        selectedDeckId = deck.id;
+        saveDecks();
+        renderManagerDecks();
+        renderDeckSelector();
+
+        // Clear form
+        document.getElementById('b-prompt').value = '';
+        document.getElementById('b-explanation').value = '';
+        document.getElementById('b-new-deck-name').value = '';
+        for (let i = 1; i <= 4; i++) document.getElementById(`b-k-${i}`).value = '';
+        document.getElementById('b-d-answers').value = '';
+        document.getElementById('b-m-options').value = '';
+
+        showToast(`Kérdés hozzáadva a(z) "${deck.name}" csomaghoz!`);
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+    }
+
+    // Boot
+    window.onload = function () {
+      resizeCanvas();
+      initOceanEntities();
+      loadDecks();
+      renderDeckSelector();
+      updateMuteButtons();
+      bindEvents();
+      requestAnimationFrame(animateOcean);
+    };
+  </script>
+</body>
+</html>
